@@ -16,7 +16,7 @@ const flip3D = keyframes({
   '100%': { transform: 'perspective(900px) rotateY(360deg) scale(1)' },
 });
 
-export const overlay = style({
+export const backdrop = style({
   position: 'fixed',
   inset: 0,
   zIndex: 9999,
@@ -27,7 +27,7 @@ export const overlay = style({
   pointerEvents: 'all',
 });
 
-export const overlayFading = style({
+export const backdropFading = style({
   opacity: 0,
   pointerEvents: 'none',
 });

@@ -72,17 +72,20 @@ export default function IntroLoader({ targetRef }: IntroLoaderProps) {
     .join(' ');
 
   return (
-    <div
-      className={`${s.overlay} ${isFlying ? s.overlayFading : ''}`}
-      aria-hidden="true"
-    >
-      <div className={`${s.glow} ${isFlying ? s.glowHidden : ''}`} />
+    <>
+      <div
+        className={`${s.backdrop} ${isFlying ? s.backdropFading : ''}`}
+        aria-hidden="true"
+      >
+        <div className={`${s.glow} ${isFlying ? s.glowHidden : ''}`} />
+      </div>
       <div
         className={wrapCls}
-        style={isFlying ? { transform: flyTransform, borderRadius: '28px' } : undefined}
+        style={isFlying ? { transform: flyTransform, borderRadius: '36px' } : undefined}
+        aria-hidden="true"
       >
         <img src="/lords-logo.jpg" alt="" className={s.logoImg} />
       </div>
-    </div>
+    </>
   );
 }
