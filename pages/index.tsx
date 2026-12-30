@@ -175,24 +175,51 @@ export default function HomePage() {
         <div className={s.mobileOverlay} onClick={() => setMobileOpen(false)}>
           <div className={s.mobileSheet} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className={s.brand}>Lords</span>
+              <span className={s.brand}>
+                <img
+                  src="/lords-logo.jpg"
+                  alt="Lords"
+                  width={26}
+                  height={26}
+                  style={{ borderRadius: '7px', objectFit: 'cover', display: 'block' }}
+                />
+                <span>Lords</span>
+              </span>
               <button
                 type="button"
                 aria-label="Close menu"
-                style={{ border: 'none', background: '#f2f3f5', width: '34px', height: '34px', borderRadius: '999px' }}
+                style={{
+                  border: 'none',
+                  background: '#f3f4f6',
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '999px',
+                  fontSize: '1.2rem',
+                  cursor: 'pointer',
+                  color: '#111827',
+                }}
                 onClick={() => setMobileOpen(false)}
               >
                 &times;
               </button>
             </div>
-            <nav style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <a href="#how-it-works" onClick={() => setMobileOpen(false)} style={{ padding: '10px', fontWeight: 600 }}>Safe Prepaid Cards</a>
-              <a href="#cards" onClick={() => setMobileOpen(false)} style={{ padding: '10px', fontWeight: 600 }}>Card Types</a>
-              <a href="#consumer" onClick={() => setMobileOpen(false)} style={{ padding: '10px', fontWeight: 600 }}>UPI, Bills &amp; FD</a>
+            <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <a href="#how-it-works" onClick={() => setMobileOpen(false)} style={{ padding: '12px 10px', fontWeight: 600, borderRadius: '12px' }}>How it works</a>
+              <a href="#cards" onClick={() => setMobileOpen(false)} style={{ padding: '12px 10px', fontWeight: 600, borderRadius: '12px' }}>Card types</a>
+              <a href="#consumer" onClick={() => setMobileOpen(false)} style={{ padding: '12px 10px', fontWeight: 600, borderRadius: '12px' }}>UPI, Bills &amp; FD</a>
+              <a href="#partner" onClick={() => setMobileOpen(false)} style={{ padding: '12px 10px', fontWeight: 600, borderRadius: '12px' }}>Security &amp; KYC</a>
             </nav>
-            <Link href="/auth?mode=signup" className={s.btnDark} style={{ marginTop: 'auto' }}>
-              Sign up / Log in
-            </Link>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '8px', borderTop: '1px solid #e5e7eb' }}>
+              <Link href="/auth?mode=signup" className={s.btnDark} style={{ width: '100%', height: '48px' }}>
+                Create Free Account
+              </Link>
+              <Link
+                href="/auth?mode=login"
+                style={{ textAlign: 'center', fontWeight: 600, fontSize: '0.92rem', color: '#374151', padding: '8px' }}
+              >
+                Already have an account? Log in
+              </Link>
+            </div>
           </div>
         </div>
       )}
@@ -204,17 +231,19 @@ export default function HomePage() {
           <div className={s.container}>
             <div className={s.heroGrid}>
               <div>
+                <div className={`${s.heroBadge} ${s.heroStagger1}`}>
+                  <span>Safe Prepaid Cards · Instant Freeze</span>
+                </div>
                 <h1 className={`${s.displayXl} ${s.heroStagger1}`}>Pay online without fear.</h1>
                 <p className={`${s.lead} ${s.heroStagger2}`}>
-                  Afraid to enter your real bank debit card on payment gateways? Load only what you need onto a{' '}
-                  <strong>Safe Prepaid Card</strong> with strict spend limits. Your main bank account stays 100%
-                  untouched.
+                  Load only what you need onto a <strong>Safe Prepaid Card</strong>. Your main bank balance stays
+                  100% protected on every online checkout.
                 </p>
                 <div className={`${s.heroBtns} ${s.heroStagger3}`}>
-                  <Link href="/auth?mode=signup" className={s.btnDark}>
-                    Create Account &rarr;
+                  <Link href="/auth?mode=signup" className={s.heroPrimaryBtn}>
+                    Create Free Account &rarr;
                   </Link>
-                  <Link href="/auth?mode=login" className={s.btnGlass}>
+                  <Link href="/auth?mode=login" className={s.heroSecondaryLink}>
                     Log in
                   </Link>
                 </div>
@@ -305,18 +334,30 @@ export default function HomePage() {
         {/* 3D CARD DECK */}
         <section className={s.sectionElevated} id="cards">
           <div className={s.container}>
-            <div ref={cardsReveal.ref} className={`${s.centerHead} ${s.reveal} ${cardsReveal.visible ? s.revealVisible : ''}`}>
+            <div ref={cardsReveal.ref} className={`${s.centerHead} ${s.reveal} ${cardsReveal.visible ? s.revealVisible : ''}`} style={{ marginBottom: '20px' }}>
               <h2 className={s.displayLg}>Three smart cards, total control</h2>
-              <p className={s.lead} style={{ marginBottom: '22px' }}>
+              <p className={s.lead} style={{ marginBottom: '18px' }}>
                 {cardMode === 'disposable'
-                  ? 'Single-use virtual card that destroys and regenerates its number right after every checkout.'
+                  ? 'Single-use card that destroys and regenerates its number right after every checkout.'
                   : cardMode === 'virtual'
-                    ? 'Dedicated card for OTT and SaaS subscriptions — pause anytime to stop unwanted renewals.'
-                    : 'RuPay Safe Prepaid Card with its own isolated wallet, per-txn cap, and instant unload.'}
+                    ? 'Dedicated card for OTT and subscriptions — pause anytime to stop renewals.'
+                    : 'RuPay Safe Prepaid Card with its own isolated wallet and instant unload.'}
               </p>
-              <Link href="/dashboard" className={s.btnLight}>
-                Test Gateway Checkout &rarr;
-              </Link>
+            </div>
+
+            <div className={s.pillRow} role="tablist" aria-label="Card type">
+              {(['prepaid', 'virtual', 'disposable'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  aria-selected={cardMode === m}
+                  className={cardMode === m ? s.switchPillActive : s.switchPill}
+                  onClick={() => setCardMode(m)}
+                >
+                  {m === 'prepaid' ? 'Prepaid' : m === 'virtual' ? 'Virtual' : 'Disposable'}
+                </button>
+              ))}
             </div>
 
             <div className={s.cardDeck}>
@@ -350,49 +391,40 @@ export default function HomePage() {
               ))}
             </div>
 
-            <div className={s.pillRow} role="tablist" aria-label="Card type">
-              {(['prepaid', 'virtual', 'disposable'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  role="tab"
-                  aria-selected={cardMode === m}
-                  className={cardMode === m ? s.switchPillActive : s.switchPill}
-                  onClick={() => setCardMode(m)}
-                >
-                  {m === 'prepaid' ? 'Safe Prepaid' : m === 'virtual' ? 'Subscriptions' : 'Disposable'}
-                </button>
-              ))}
+            <div style={{ textAlign: 'center', marginTop: '20px' }}>
+              <Link href="/auth?mode=signup" className={s.btnLight}>
+                Get Your Prepaid Card &rarr;
+              </Link>
             </div>
           </div>
         </section>
 
-        {/* FREO-STYLE CONSUMER SUITE */}
+        {/* EVERYDAY BANKING */}
         <section className={s.sectionLight} id="consumer">
           <div className={s.container}>
             <div ref={freoReveal.ref} className={`${s.centerHead} ${s.reveal} ${freoReveal.visible ? s.revealVisible : ''}`}>
-              <h2 className={s.displayLg}>Everyday Indian neo-banking</h2>
+              <h2 className={s.displayLg}>Everyday banking, simplified</h2>
               <p className={s.lead} style={{ color: '#5f6672', marginBottom: 0 }}>
-                Inspired by <strong>Freo</strong>: instant UPI payments, BBPS bill pay, and high-yield FD savings goals.
+                Instant UPI payments, monthly bill pay, and high-yield savings goals in one clean app.
               </p>
             </div>
             <div className={s.trioGrid}>
               <div className={s.cardLight}>
-                <strong style={{ fontSize: '1.15rem' }}>Instant UPI Transfers</strong>
-                <p style={{ color: '#5f6672', fontSize: '0.9rem', margin: '8px 0 0' }}>
-                  Send ₹ directly to <code>priya@lords</code> or <code>karthik@lords</code> with zero delay.
+                <strong style={{ fontSize: '1.12rem' }}>Instant UPI Transfers</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
+                  Send and receive money in seconds using your personal Lords UPI ID with zero hidden charges.
                 </p>
               </div>
               <div className={s.cardLight}>
-                <strong style={{ fontSize: '1.15rem' }}>BBPS Bill Payments</strong>
-                <p style={{ color: '#5f6672', fontSize: '0.9rem', margin: '8px 0 0' }}>
-                  Pay Electricity, Broadband, Mobile Recharge, and FASTag bills with ledger receipts.
+                <strong style={{ fontSize: '1.12rem' }}>Bill Payments &amp; Recharge</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
+                  Pay Electricity, Broadband, Mobile Recharge, and FASTag bills with instant receipts.
                 </p>
               </div>
               <div className={s.cardLight}>
-                <strong style={{ fontSize: '1.15rem' }}>FD &amp; Savings Goals</strong>
-                <p style={{ color: '#5f6672', fontSize: '0.9rem', margin: '8px 0 0' }}>
-                  Set aside emergency funds at 7.50% p.a. indicative rate inside separate ledger accounts.
+                <strong style={{ fontSize: '1.12rem' }}>FD &amp; Savings Goals</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
+                  Set aside emergency savings at up to 7.50% p.a. indicative rate inside separate goal buckets.
                 </p>
               </div>
             </div>
@@ -403,10 +435,9 @@ export default function HomePage() {
         <section className={s.sectionDark} id="partner">
           <div className={s.container}>
             <div ref={vangheeReveal.ref} className={`${s.centerHead} ${s.reveal} ${vangheeReveal.visible ? s.revealVisible : ''}`}>
-              <h2 className={s.displayLg}>Powered by a trusted partner bank</h2>
+              <h2 className={s.displayLg}>Safe by design</h2>
               <p className={s.lead}>
-                Like leading Indian neo-banks, Lords focuses on your everyday experience while a regulated partner bank
-                provides secure accounts, IFSC codes, and UPI/BBPS settlement.
+                Built with strict prepaid isolation, paperless KYC verification, and real-time balance protection.
               </p>
               <Link href="/auth?mode=signup" className={s.btnLight}>
                 Create Your Free Account &rarr;
@@ -414,21 +445,21 @@ export default function HomePage() {
             </div>
             <div className={s.trioGrid}>
               <div className={s.planCard}>
-                <strong style={{ fontSize: '1.1rem' }}>Protected Balances</strong>
-                <p style={{ color: '#9ca3af', fontSize: '0.88rem', margin: '8px 0 0' }}>
+                <strong style={{ fontSize: '1.08rem' }}>Protected Balances</strong>
+                <p style={{ color: '#9ca3af', fontSize: '0.88rem', lineHeight: 1.5, margin: '6px 0 0' }}>
                   Your main bank balance is strictly isolated from every online prepaid debit card wallet.
                 </p>
               </div>
               <div className={s.planCard}>
-                <strong style={{ fontSize: '1.1rem' }}>Paperless KYC</strong>
-                <p style={{ color: '#9ca3af', fontSize: '0.88rem', margin: '8px 0 0' }}>
+                <strong style={{ fontSize: '1.08rem' }}>Paperless KYC</strong>
+                <p style={{ color: '#9ca3af', fontSize: '0.88rem', lineHeight: 1.5, margin: '6px 0 0' }}>
                   Quick PAN, Aadhaar, and selfie verification with sensitive IDs masked immediately.
                 </p>
               </div>
               <div className={s.planCard}>
-                <strong style={{ fontSize: '1.1rem' }}>Verified Statement</strong>
-                <p style={{ color: '#9ca3af', fontSize: '0.88rem', margin: '8px 0 0' }}>
-                  Every deposit, prepaid load, bill, and UPI payment balances to zero in real time.
+                <strong style={{ fontSize: '1.08rem' }}>Instant Statement</strong>
+                <p style={{ color: '#9ca3af', fontSize: '0.88rem', lineHeight: 1.5, margin: '6px 0 0' }}>
+                  Track every deposit, prepaid card load, bill, and UPI payment in one clear statement.
                 </p>
               </div>
             </div>
@@ -439,8 +470,12 @@ export default function HomePage() {
       <footer className={s.footer}>
         <div className={s.container}>
           <div className={s.techStrip} style={{ borderTop: 'none', paddingTop: 0 }}>
-            <span>&copy; 2026 Lords Sandbox · Indian Fintech Neobank Concept</span>
-            <span>Next.js Pages Router · React 19 · TypeScript · Vanilla Extract · localStorage Ledger</span>
+            <span>&copy; 2026 Lords · Digital Banking &amp; Safe Prepaid Cards</span>
+            <div style={{ display: 'flex', gap: '18px' }}>
+              <a href="#how-it-works">Prepaid Cards</a>
+              <a href="#consumer">UPI &amp; Bills</a>
+              <Link href="/auth?mode=login">Log in</Link>
+            </div>
           </div>
         </div>
       </footer>

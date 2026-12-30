@@ -29,9 +29,11 @@ export function useScrollHeader(heroOffset = 720) {
     let raf = 0;
     const update = () => {
       const y = window.scrollY;
-      const scrolled = y > 48;
-      const light = y > heroOffset;
-      const hidden = y > lastY.current && y > 180;
+      const isMobile = window.innerWidth <= 860;
+      const effectiveOffset = isMobile ? Math.min(heroOffset, 420) : heroOffset;
+      const scrolled = y > 32;
+      const light = y > effectiveOffset;
+      const hidden = !isMobile && y > lastY.current && y > 180;
       lastY.current = y;
       setState((prev) =>
         prev.hidden === hidden && prev.scrolled === scrolled && prev.light === light
@@ -45,9 +47,11 @@ export function useScrollHeader(heroOffset = 720) {
       if (!raf) raf = window.requestAnimationFrame(update);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     update();
     return () => {
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
       if (raf) window.cancelAnimationFrame(raf);
     };
   }, [heroOffset]);
@@ -58,7 +62,7 @@ export function useScrollHeader(heroOffset = 720) {
 /**
  * IntersectionObserver-backed reveal trigger (runs once per element).
  */
-export function useReveal<T extends HTMLElement>(threshold = 0.16) {
+export function useReveal<T extends HTMLElement>(threshold = 0.04) {
   const ref = useRef<T | null>(null);
   const [visible, setVisible] = useState(false);
   const reduced = usePrefersReducedMotion();
@@ -80,7 +84,7 @@ export function useReveal<T extends HTMLElement>(threshold = 0.16) {
           io.disconnect();
         }
       },
-      { threshold }
+      { threshold: Math.min(threshold, 0.05), rootMargin: '0px 0px -24px 0px' }
     );
     io.observe(el);
     return () => io.disconnect();

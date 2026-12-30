@@ -70,6 +70,16 @@ export const header = style({
   borderBottom: '1px solid transparent',
   transition:
     'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.28s ease, color 0.28s ease, border-color 0.28s ease',
+  '@media': {
+    'screen and (max-width: 860px)': {
+      height: '64px',
+      background: 'rgba(255, 255, 255, 0.92)',
+      backdropFilter: 'blur(20px)',
+      WebkitBackdropFilter: 'blur(20px)',
+      color: '#111827',
+      borderBottomColor: 'rgba(17, 24, 39, 0.06)',
+    },
+  },
 });
 
 export const headerHidden = style({
@@ -81,14 +91,21 @@ export const headerScrolled = style({
   backdropFilter: 'blur(32px)',
   WebkitBackdropFilter: 'blur(32px)',
   borderBottomColor: 'rgba(255, 255, 255, 0.12)',
+  '@media': {
+    'screen and (max-width: 860px)': {
+      background: 'rgba(255, 255, 255, 0.95)',
+      color: '#111827',
+      borderBottomColor: 'rgba(17, 24, 39, 0.08)',
+    },
+  },
 });
 
 export const headerLight = style({
-  background: 'rgba(255, 255, 255, 0.86)',
+  background: 'rgba(255, 255, 255, 0.92)',
   backdropFilter: 'blur(28px)',
   WebkitBackdropFilter: 'blur(28px)',
   color: '#14171c',
-  borderBottomColor: 'rgba(20, 23, 28, 0.1)',
+  borderBottomColor: 'rgba(20, 23, 28, 0.08)',
 });
 
 export const headerInner = style({
@@ -152,64 +169,18 @@ export const headerActions = style({
 
 export const mobileMenuBtn = style({
   display: 'none',
-  width: '38px',
-  height: '38px',
+  width: '40px',
+  height: '40px',
   borderRadius: vars.radius.pill,
-  border: 'none',
-  background: 'rgba(128, 128, 128, 0.18)',
-  color: 'inherit',
+  border: '1px solid rgba(17, 24, 39, 0.08)',
+  background: '#ffffff',
+  color: '#111827',
+  boxShadow: '0 4px 14px rgba(15, 23, 42, 0.12)',
   alignItems: 'center',
   justifyContent: 'center',
+  cursor: 'pointer',
   '@media': {
     'screen and (max-width: 860px)': { display: 'inline-flex' },
-  },
-});
-
-export const headerCtaDesktop = style({
-  '@media': {
-    'screen and (max-width: 520px)': { display: 'none' },
-  },
-});
-
-export const megaPanel = style({
-  position: 'absolute',
-  left: 0,
-  right: 0,
-  top: '100%',
-  background: '#ffffff',
-  color: '#14171c',
-  borderBottom: `1px solid ${vars.color.border}`,
-  boxShadow: '0 26px 64px rgba(0, 0, 0, 0.14)',
-  padding: '28px 0',
-  animation: `${heroEnter} 0.2s cubic-bezier(0.22, 1, 0.36, 1) both`,
-});
-
-export const megaGrid = style({
-  width: 'min(100% - 48px, 1280px)',
-  marginInline: 'auto',
-  display: 'grid',
-  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-  gap: '24px',
-});
-
-export const megaTitle = style({
-  fontSize: '0.75rem',
-  textTransform: 'uppercase',
-  letterSpacing: '0.06em',
-  color: vars.color.muted,
-  margin: '0 0 10px',
-});
-
-export const megaLink = style({
-  display: 'block',
-  padding: '5px 0',
-  fontFamily: vars.font.display,
-  fontWeight: 500,
-  fontSize: '0.94rem',
-  transition: 'color 0.15s ease, transform 0.15s ease',
-  ':hover': {
-    color: vars.color.accent,
-    transform: 'translateX(3px)',
   },
 });
 
@@ -217,23 +188,29 @@ export const mobileOverlay = style({
   position: 'fixed',
   inset: 0,
   zIndex: 70,
-  background: 'rgba(0, 0, 0, 0.56)',
-  backdropFilter: 'blur(8px)',
+  background: 'rgba(10, 14, 24, 0.48)',
+  backdropFilter: 'blur(10px)',
+  WebkitBackdropFilter: 'blur(10px)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: '16px',
 });
 
 export const mobileSheet = style({
-  position: 'absolute',
-  right: 0,
-  top: 0,
-  bottom: 0,
-  width: 'min(320px, 88vw)',
-  background: '#ffffff',
-  color: '#14171c',
+  position: 'relative',
+  width: 'min(100%, 360px)',
+  background: 'rgba(255, 255, 255, 0.96)',
+  backdropFilter: 'blur(24px)',
+  WebkitBackdropFilter: 'blur(24px)',
+  color: '#111827',
+  borderRadius: '28px',
   padding: '22px',
+  boxShadow: '0 28px 64px rgba(0, 0, 0, 0.28)',
   display: 'flex',
   flexDirection: 'column',
-  gap: '18px',
-  animation: `${heroEnter} 0.24s cubic-bezier(0.22, 1, 0.36, 1) both`,
+  gap: '16px',
+  animation: `${heroEnter} 0.22s cubic-bezier(0.22, 1, 0.36, 1) both`,
 });
 
 /* ===== Buttons ===== */
@@ -271,8 +248,8 @@ export const btnGlass = style([
 /* ===== Scroll Reveal Utility ===== */
 export const reveal = style({
   opacity: 0,
-  transform: 'translateY(28px)',
-  transition: 'opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)',
+  transform: 'translateY(18px)',
+  transition: 'opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)',
   '@media': {
     '(prefers-reduced-motion: reduce)': {
       opacity: 1,
@@ -292,16 +269,20 @@ export const hero = style({
   position: 'relative',
   marginTop: '-72px',
   padding: '140px 0 88px',
-  minHeight: '840px',
+  minHeight: '820px',
   display: 'flex',
   alignItems: 'center',
   color: '#ffffff',
   background: `linear-gradient(180deg, ${vars.color.skyTop} 0%, ${vars.color.skyBottom} 58%, #1e62a8 100%)`,
   overflow: 'hidden',
   '@media': {
-    'screen and (max-width: 640px)': {
+    'screen and (max-width: 860px)': {
+      marginTop: '10px',
+      marginInline: '10px',
+      borderRadius: '26px',
       minHeight: 'auto',
-      padding: '116px 0 68px',
+      padding: '38px 18px 28px',
+      boxShadow: '0 22px 48px rgba(15, 23, 42, 0.16)',
     },
   },
 });
@@ -340,40 +321,93 @@ export const heroStagger4 = style({ animation: `${heroEnter} 0.85s cubic-bezier(
 
 export const displayXl = style({
   fontFamily: vars.font.display,
-  fontSize: 'clamp(2.65rem, 6.2vw, 5.5rem)',
-  fontWeight: 600,
-  lineHeight: 1.01,
+  fontSize: 'clamp(2.35rem, 6.2vw, 5.4rem)',
+  fontWeight: 700,
+  lineHeight: 1.03,
   letterSpacing: '-0.032em',
-  margin: '0 0 20px',
+  margin: '0 0 14px',
 });
 
 export const displayLg = style({
   fontFamily: vars.font.display,
-  fontSize: 'clamp(1.95rem, 4.1vw, 3.55rem)',
-  fontWeight: 600,
-  lineHeight: 1.04,
+  fontSize: 'clamp(1.75rem, 4.1vw, 3.4rem)',
+  fontWeight: 700,
+  lineHeight: 1.08,
   letterSpacing: '-0.025em',
-  margin: '0 0 16px',
+  margin: '0 0 12px',
 });
 
 export const lead = style({
   fontFamily: vars.font.display,
-  fontSize: 'clamp(0.98rem, 1.25vw, 1.12rem)',
+  fontSize: 'clamp(0.96rem, 1.25vw, 1.12rem)',
   lineHeight: 1.5,
-  maxWidth: '540px',
-  margin: '0 0 28px',
+  maxWidth: '520px',
+  margin: '0 0 22px',
   opacity: 0.92,
   '@media': {
     'screen and (max-width: 960px)': { marginInline: 'auto' },
   },
 });
 
+export const heroBadge = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '6px',
+  padding: '6px 14px',
+  borderRadius: vars.radius.pill,
+  background: 'rgba(255, 255, 255, 0.18)',
+  border: '1px solid rgba(255, 255, 255, 0.3)',
+  backdropFilter: 'blur(10px)',
+  WebkitBackdropFilter: 'blur(10px)',
+  fontSize: '0.78rem',
+  fontWeight: 600,
+  letterSpacing: '0.01em',
+  marginBottom: '16px',
+});
+
 export const heroBtns = style({
   display: 'flex',
   flexWrap: 'wrap',
+  alignItems: 'center',
   gap: '12px',
   '@media': {
-    'screen and (max-width: 960px)': { justifyContent: 'center' },
+    'screen and (max-width: 960px)': {
+      justifyContent: 'center',
+      flexDirection: 'column',
+      width: '100%',
+    },
+  },
+});
+
+export const heroPrimaryBtn = style([
+  btnDark,
+  {
+    '@media': {
+      'screen and (max-width: 960px)': {
+        width: '100%',
+        height: '48px',
+        fontSize: '1rem',
+      },
+    },
+  },
+]);
+
+export const heroSecondaryLink = style({
+  color: '#ffffff',
+  fontFamily: vars.font.display,
+  fontWeight: 600,
+  fontSize: '0.94rem',
+  padding: '8px 14px',
+  textDecoration: 'underline',
+  textUnderlineOffset: '4px',
+  opacity: 0.92,
+  transition: 'opacity 0.2s ease',
+  ':hover': { opacity: 1 },
+});
+
+export const headerCtaDesktop = style({
+  '@media': {
+    'screen and (max-width: 860px)': { display: 'none' },
   },
 });
 
@@ -553,25 +587,48 @@ export const cardFeatured = style([
 export const pillRow = style({
   display: 'flex',
   justifyContent: 'center',
-  flexWrap: 'wrap',
-  gap: '10px',
-  marginTop: '34px',
+  flexWrap: 'nowrap',
+  gap: '8px',
+  marginTop: '28px',
+  marginBottom: '12px',
+  '@media': {
+    'screen and (max-width: 900px)': {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+      gap: '6px',
+      marginTop: '8px',
+      marginBottom: '20px',
+      background: 'rgba(255, 255, 255, 0.08)',
+      padding: '4px',
+      borderRadius: vars.radius.pill,
+    },
+  },
 });
 
 export const switchPill = style({
   height: '40px',
-  padding: '0 22px',
+  padding: '0 20px',
   borderRadius: vars.radius.pill,
   border: '1px solid rgba(255, 255, 255, 0.28)',
   background: 'rgba(255, 255, 255, 0.04)',
   color: '#ffffff',
   fontFamily: vars.font.display,
-  fontSize: '0.9rem',
+  fontSize: '0.88rem',
   fontWeight: 500,
+  whiteSpace: 'nowrap',
   transition: 'background-color 0.22s ease, color 0.22s ease, transform 0.2s ease, border-color 0.22s ease',
   ':hover': {
     transform: 'translateY(-1px)',
     borderColor: '#ffffff',
+  },
+  '@media': {
+    'screen and (max-width: 900px)': {
+      height: '38px',
+      padding: '0 8px',
+      fontSize: '0.8rem',
+      border: 'none',
+      background: 'transparent',
+    },
   },
 });
 
@@ -581,6 +638,12 @@ export const switchPillActive = style([
     background: '#ffffff',
     color: '#000000',
     borderColor: '#ffffff',
+    '@media': {
+      'screen and (max-width: 900px)': {
+        background: '#ffffff',
+        color: '#000000',
+      },
+    },
   },
 ]);
 
@@ -596,9 +659,8 @@ export const cardDeck = style({
   maxWidth: '960px',
   '@media': {
     'screen and (max-width: 900px)': {
-      flexDirection: 'column',
       height: 'auto',
-      gap: '18px',
+      margin: '0 auto 24px',
       perspective: 'none',
     },
   },
@@ -638,11 +700,12 @@ export const deckCard = style({
   '@media': {
     'screen and (max-width: 900px)': {
       position: 'relative',
-      width: 'min(100%, 360px)',
+      width: 'min(100%, 340px)',
       transform: 'none !important',
       opacity: '1 !important',
       filter: 'none !important',
       zIndex: '1 !important',
+      display: 'none',
     },
   },
 });
@@ -660,6 +723,11 @@ export const deckPosCenter = style({
   filter: 'brightness(1.04)',
   transform: 'translateX(0px) translateY(-10px) rotateY(0deg) rotateZ(0deg) scale(1.06)',
   boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.52), 0 42px 84px rgba(0, 0, 0, 0.72)',
+  '@media': {
+    'screen and (max-width: 900px)': {
+      display: 'flex',
+    },
+  },
 });
 
 export const deckPosRight = style({
