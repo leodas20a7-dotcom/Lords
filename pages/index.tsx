@@ -1,6 +1,7 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import IntroLoader from '@/components/IntroLoader';
 import { useReveal, useScrollHeader, useTilt3D } from '@/hooks/useMotion';
 import * as s from '@/styles/landing.css';
 
@@ -65,6 +66,7 @@ const fmtINR = (val: number) =>
   `₹${val.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 
 export default function HomePage() {
+  const headerLogoRef = useRef<HTMLImageElement | null>(null);
   const headerState = useScrollHeader(680);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loadLimit, setLoadLimit] = useState(2000);
@@ -116,14 +118,20 @@ export default function HomePage() {
         />
       </Head>
 
+      <IntroLoader targetRef={headerLogoRef} />
+
       <header className={headerCls}>
         <div className={s.headerInner}>
           <div className={s.headerLeft}>
             <Link href="/" className={s.brand}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect width="24" height="24" rx="7" fill="currentColor" fillOpacity="0.16" />
-                <path d="M8 6.5h2.8v8.4H16.5V17.5H8V6.5Z" fill="currentColor" />
-              </svg>
+              <img
+                ref={headerLogoRef}
+                src="/lords-logo.jpg"
+                alt="Lords"
+                width={28}
+                height={28}
+                style={{ borderRadius: '8px', objectFit: 'cover', display: 'block' }}
+              />
               <span>Lords</span>
             </Link>
             <nav className={s.navLinks} aria-label="Primary">

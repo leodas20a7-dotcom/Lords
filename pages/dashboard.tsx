@@ -225,10 +225,7 @@ export default function DashboardPage() {
           <header className={s.topbar}>
             <div className={s.group}>
               <Link href="/" className={s.brand}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <rect width="24" height="24" rx="7" fill="#14171c" />
-                  <path d="M8 6.5h2.8v8.4H16.5V17.5H8V6.5Z" fill="#ffffff" />
-                </svg>
+                <img src="/lords-logo.jpg" alt="Lords" width={28} height={28} style={{ borderRadius: '8px', objectFit: 'cover', display: 'block' }} />
                 <span>Lords</span>
               </Link>
               <Link

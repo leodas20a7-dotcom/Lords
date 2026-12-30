@@ -66,10 +66,7 @@ export default function AuthPage() {
           {/* Left Showcase Panel */}
           <section className={s.showcase} aria-label="Lords highlights">
             <Link href="/" className={s.brandRow}>
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect width="24" height="24" rx="7" fill="rgba(255,255,255,0.2)" />
-                <path d="M8 6.5h2.8v8.4H16.5V17.5H8V6.5Z" fill="#ffffff" />
-              </svg>
+              <img src="/lords-logo.jpg" alt="Lords" width={30} height={30} style={{ borderRadius: '8px', objectFit: 'cover', display: 'block' }} />
               <span>Lords</span>
             </Link>
 
@@ -124,10 +121,7 @@ export default function AuthPage() {
           {/* Right Auth Form Card */}
           <section className={s.card} aria-label="Authentication form">
             <Link href="/" className={s.mobileBrand}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect width="24" height="24" rx="7" fill="#14171c" />
-                <path d="M8 6.5h2.8v8.4H16.5V17.5H8V6.5Z" fill="#ffffff" />
-              </svg>
+              <img src="/lords-logo.jpg" alt="Lords" width={26} height={26} style={{ borderRadius: '7px', objectFit: 'cover', display: 'block' }} />
               <span>Lords</span>
             </Link>
 

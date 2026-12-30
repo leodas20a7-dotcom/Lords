@@ -164,10 +164,7 @@ export default function OnboardingPage() {
       <div className={s.page}>
         <header className={s.topbar}>
           <Link href="/dashboard" className={s.brand}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect width="24" height="24" rx="7" fill="rgba(255,255,255,0.2)" />
-              <path d="M8 6.5h2.8v8.4H16.5V17.5H8V6.5Z" fill="#ffffff" />
-            </svg>
+            <img src="/lords-logo.jpg" alt="Lords" width={28} height={28} style={{ borderRadius: '8px', objectFit: 'cover', display: 'block' }} />
             <span>Lords</span>
           </Link>
           <Link href="/dashboard" className={s.skipLink}>
