@@ -250,7 +250,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className={s.heroStagger4}>
+              <div className={`${s.heroStagger4} ${s.heroDesktopWidget}`}>
                 <div className={s.phoneFloat}>
                   <div
                     className={s.phoneMock}
@@ -292,6 +292,49 @@ export default function HomePage() {
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
+          </div>
+          <a href="#preview-card" className={s.mobileScrollHint}>
+            Scroll to explore ↓
+          </a>
+        </section>
+
+        {/* MOBILE-ONLY SECOND SCREEN: Safe Prepaid Card Limit Demo */}
+        <section className={s.mobileWidgetSection} id="preview-card" aria-label="Safe Prepaid Card Limit preview">
+          <div style={{ fontSize: '0.76rem', opacity: 0.85, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '6px' }}>
+            Try It Now
+          </div>
+          <h2 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0 0 18px', letterSpacing: '-0.02em' }}>
+            Control your spend limit
+          </h2>
+          <div className={s.phoneMock}>
+            <div style={{ fontSize: '0.76rem', opacity: 0.85, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Safe Prepaid Card Limit
+            </div>
+            <div className={s.phoneAmt}>{fmtINR(loadLimit)}</div>
+            <input
+              type="range"
+              min={500}
+              max={15000}
+              step={500}
+              value={loadLimit}
+              onChange={(e) => setLoadLimit(Number(e.target.value))}
+              aria-label="Preview prepaid card load limit on mobile"
+              style={{ width: '100%', accentColor: '#ffffff', marginBottom: '16px' }}
+            />
+            <div className={s.miniTxList}>
+              <div className={s.miniTxRow}>
+                <span>Main Bank (Hidden)</span>
+                <strong style={{ color: '#7ef7d6' }}>{fmtINR(mainBank - loadLimit)}</strong>
+              </div>
+              <div className={s.miniTxRow}>
+                <span>Exposed to Gateway</span>
+                <strong>{fmtINR(loadLimit)} max</strong>
+              </div>
+              <div className={s.miniTxRow}>
+                <span>If ₹25,000 attempted</span>
+                <strong style={{ color: '#fca5a5' }}>DECLINED ✓</strong>
               </div>
             </div>
           </div>

@@ -280,9 +280,56 @@ export const hero = style({
       marginTop: '10px',
       marginInline: '10px',
       borderRadius: '26px',
-      minHeight: 'auto',
-      padding: '38px 18px 28px',
+      minHeight: 'calc(100svh - 86px)',
+      padding: '36px 18px 56px',
       boxShadow: '0 22px 48px rgba(15, 23, 42, 0.16)',
+      alignItems: 'center',
+    },
+  },
+});
+
+export const heroDesktopWidget = style({
+  '@media': {
+    'screen and (max-width: 860px)': {
+      display: 'none',
+    },
+  },
+});
+
+export const mobileScrollHint = style({
+  display: 'none',
+  '@media': {
+    'screen and (max-width: 860px)': {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: '6px',
+      position: 'absolute',
+      bottom: '18px',
+      left: '50%',
+      transform: 'translateX(-50%)',
+      fontSize: '0.76rem',
+      fontWeight: 600,
+      letterSpacing: '0.02em',
+      color: 'rgba(255, 255, 255, 0.88)',
+      textDecoration: 'none',
+      pointerEvents: 'auto',
+    },
+  },
+});
+
+export const mobileWidgetSection = style({
+  display: 'none',
+  '@media': {
+    'screen and (max-width: 860px)': {
+      display: 'block',
+      scrollMarginTop: '76px',
+      padding: '28px 16px',
+      margin: '14px 10px 0',
+      borderRadius: '24px',
+      background: 'linear-gradient(160deg, #1d4ed8 0%, #1e62a8 58%, #0f294a 100%)',
+      color: '#ffffff',
+      textAlign: 'center',
+      boxShadow: '0 18px 40px rgba(15, 23, 42, 0.14)',
     },
   },
 });
