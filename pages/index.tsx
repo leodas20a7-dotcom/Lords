@@ -244,7 +244,7 @@ export default function HomePage() {
                   <Link href="/auth?mode=signup" className={s.heroPrimaryBtn}>
                     Get Started &rarr;
                   </Link>
-                  <Link href="/auth?mode=login" className={s.heroSecondaryLink}>
+                  <Link href="/auth?mode=login" className={s.heroSecondaryBtn}>
                     Log in
                   </Link>
                 </div>

@@ -342,10 +342,13 @@ export const lead = style({
   fontSize: 'clamp(0.96rem, 1.25vw, 1.12rem)',
   lineHeight: 1.5,
   maxWidth: '520px',
-  margin: '0 0 22px',
+  margin: '0 0 24px',
   opacity: 0.92,
   '@media': {
-    'screen and (max-width: 960px)': { marginInline: 'auto' },
+    'screen and (max-width: 960px)': {
+      marginInline: 'auto',
+      marginBottom: '22px',
+    },
   },
 });
 
@@ -370,10 +373,13 @@ export const heroBtns = style({
   flexWrap: 'wrap',
   alignItems: 'center',
   gap: '12px',
+  position: 'relative',
+  zIndex: 2,
   '@media': {
     'screen and (max-width: 960px)': {
-      justifyContent: 'center',
-      flexDirection: 'column',
+      display: 'grid',
+      gridTemplateColumns: '1fr 1fr',
+      gap: '10px',
       width: '100%',
     },
   },
@@ -385,25 +391,30 @@ export const heroPrimaryBtn = style([
     '@media': {
       'screen and (max-width: 960px)': {
         width: '100%',
-        height: '48px',
-        fontSize: '1rem',
+        height: '46px',
+        padding: '0 12px',
+        fontSize: '0.94rem',
       },
     },
   },
 ]);
 
-export const heroSecondaryLink = style({
-  color: '#ffffff',
-  fontFamily: vars.font.display,
-  fontWeight: 600,
-  fontSize: '0.94rem',
-  padding: '8px 14px',
-  textDecoration: 'underline',
-  textUnderlineOffset: '4px',
-  opacity: 0.92,
-  transition: 'opacity 0.2s ease',
-  ':hover': { opacity: 1 },
-});
+export const heroSecondaryBtn = style([
+  btnGlass,
+  {
+    background: 'rgba(255, 255, 255, 0.2)',
+    borderColor: 'rgba(255, 255, 255, 0.55)',
+    color: '#ffffff',
+    '@media': {
+      'screen and (max-width: 960px)': {
+        width: '100%',
+        height: '46px',
+        padding: '0 12px',
+        fontSize: '0.94rem',
+      },
+    },
+  },
+]);
 
 export const headerCtaDesktop = style({
   '@media': {
