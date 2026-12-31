@@ -111,10 +111,10 @@ export default function HomePage() {
   return (
     <>
       <Head>
-        <title>Lords · Safe Prepaid Cards &amp; Connected Neobank</title>
+        <title>Lords · Smart Digital Banking</title>
         <meta
           name="description"
-          content="Indian-style fintech neobank inspired by Vanghee & Freo: safe load-limited prepaid debit cards, UPI, BBPS bill pay, and Maker-Checker vendor payouts."
+          content="Lords is a modern digital bank offering Safe Prepaid Cards, instant UPI, bill payments, FD savings, 24K digital gold, and daily risk insurance in one clean app."
         />
       </Head>
 
@@ -232,16 +232,15 @@ export default function HomePage() {
             <div className={s.heroGrid}>
               <div>
                 <div className={`${s.heroBadge} ${s.heroStagger1}`}>
-                  <span>Safe Prepaid Cards · Instant Freeze</span>
+                  <span>Smart Digital Banking</span>
                 </div>
-                <h1 className={`${s.displayXl} ${s.heroStagger1}`}>Pay online without fear.</h1>
+                <h1 className={`${s.displayXl} ${s.heroStagger1}`}>Banking made simple.</h1>
                 <p className={`${s.lead} ${s.heroStagger2}`}>
-                  Load only what you need onto a <strong>Safe Prepaid Card</strong>. Your main bank balance stays
-                  100% protected on every online checkout.
+                  Prepaid cards, instant UPI, savings, gold, and insurance — all in one secure app.
                 </p>
                 <div className={`${s.heroBtns} ${s.heroStagger3}`}>
                   <Link href="/auth?mode=signup" className={s.heroPrimaryBtn}>
-                    Create Free Account &rarr;
+                    Get Started &rarr;
                   </Link>
                   <Link href="/auth?mode=login" className={s.heroSecondaryLink}>
                     Log in

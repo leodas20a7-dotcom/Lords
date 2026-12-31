@@ -71,9 +71,9 @@ export default function AuthPage() {
             </Link>
 
             <div>
-              <h2 className={s.heroTitle}>Pay online without fear.</h2>
+              <h2 className={s.heroTitle}>Banking made simple.</h2>
               <p className={s.heroSub} style={{ marginTop: '12px' }}>
-                Safe prepaid debit cards, instant UPI payments, BBPS bill pay, and high-yield savings — all in one simple app.
+                Prepaid cards, instant UPI, FD savings, 24K digital gold, and daily risk insurance — all in one secure app.
               </p>
             </div>
 
