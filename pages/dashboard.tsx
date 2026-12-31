@@ -4,6 +4,9 @@ import { useRouter } from 'next/router';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { getSession, logOut } from '@/lib/auth';
 import {
+  INSURANCE_PLANS,
+  buyDigitalGold,
+  buyInsurance,
   checkoutWithCard,
   depositFunds,
   exportDatabaseJSON,
@@ -13,6 +16,7 @@ import {
   loadCard,
   payBill,
   resetDatabase,
+  sellDigitalGold,
   sendUpi,
   toggleCardChannel,
   toggleCardFreeze,
@@ -22,7 +26,7 @@ import {
 import type { BankSnapshot, TransactionView } from '@/lib/types';
 import * as s from '@/styles/dashboard.css';
 
-type TabKey = 'overview' | 'cards' | 'upi' | 'ledger';
+type TabKey = 'overview' | 'cards' | 'upi' | 'insurance' | 'ledger';
 type AddMoneyTab = 'upi' | 'bank' | 'sandbox';
 
 const CARD_BG: Record<string, string> = {
@@ -59,6 +63,8 @@ export default function DashboardPage() {
   const [upiNote, setUpiNote] = useState('');
   const [biller, setBiller] = useState('BESCOM Electricity');
   const [billAmt, setBillAmt] = useState('');
+  const [calcPrincipal, setCalcPrincipal] = useState(10000);
+  const [calcMonths, setCalcMonths] = useState(12);
 
   const notify = useCallback((msg: string, err = false) => {
     setToast({ msg, err });
@@ -248,13 +254,14 @@ export default function DashboardPage() {
             </div>
           </header>
 
-          {/* Clean 4-tab Navigation */}
+          {/* Clean 5-tab Navigation */}
           <nav className={s.tabs} role="tablist">
             {([
               ['overview', 'Overview'],
               ['cards', 'Cards'],
               ['upi', 'UPI & Bills'],
-              ['ledger', 'Savings & Statement'],
+              ['insurance', 'Insurance'],
+              ['ledger', 'Savings & Gold'],
             ] as [TabKey, string][]).map(([key, label]) => (
               <button
                 key={key}
@@ -282,6 +289,7 @@ export default function DashboardPage() {
                   <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.82rem', opacity: 0.85 }}>
                     <span>Prepaid Cards: <strong>{formatINR(snapshot.totalPrepaidMinor)}</strong></span>
                     <span>FD Savings: <strong>{formatINR(snapshot.totalFdMinor)}</strong></span>
+                    <span>Digital Gold: <strong>{formatINR(snapshot.goldBalanceMinor)}</strong></span>
                   </div>
                 </div>
 
@@ -475,17 +483,122 @@ export default function DashboardPage() {
             </section>
           )}
 
-          {/* SAVINGS & STATEMENT */}
+          {/* INSURANCE (DAILY RISK MICRO-COVER) */}
+          {tab === 'insurance' && (
+            <section>
+              <div className={s.panelHead}>
+                <div>
+                  <h1 className={s.h1}>Daily Risk Insurance</h1>
+                  <p className={s.muted}>Simple, low-cost cover for everyday protection. Indicative demo plans.</p>
+                </div>
+                <span className={s.pillInfo}>{snapshot.policies.length} active</span>
+              </div>
+
+              <div className={s.grid2} style={{ marginBottom: '20px' }}>
+                {INSURANCE_PLANS.map((plan) => {
+                  const isActive = snapshot.policies.some((p) => p.planKey === plan.key);
+                  return (
+                    <div key={plan.key} className={s.surfaceCard} style={{ marginBottom: 0 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                        <span className={s.pillInfo}>{plan.category}</span>
+                        {isActive && <span className={s.pillOk}>Active</span>}
+                      </div>
+                      <h2 className={s.h2} style={{ marginBottom: '2px' }}>{plan.name}</h2>
+                      <p className={s.muted} style={{ fontSize: '0.86rem', marginBottom: '12px' }}>{plan.tagline}</p>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px' }}>
+                        <div>
+                          <div style={{ fontSize: '1.35rem', fontWeight: 700 }}>{formatINR(plan.premiumMinor)}</div>
+                          <div className={s.muted} style={{ fontSize: '0.76rem' }}>Cover up to {formatINR(plan.coverMinor)}</div>
+                        </div>
+                        <button
+                          type="button"
+                          className={isActive ? `${s.btn} ${s.btnSm}` : `${s.btnPrimary} ${s.btnSm}`}
+                          disabled={isActive}
+                          onClick={async () => {
+                            try {
+                              await buyInsurance(plan.key);
+                              notify(`Activated ${plan.name} (${formatINR(plan.premiumMinor)}).`);
+                              await refresh();
+                            } catch (err) {
+                              notify((err as Error).message, true);
+                            }
+                          }}
+                        >
+                          {isActive ? 'Protected ✓' : 'Activate'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* SAVINGS, DIGITAL GOLD & STATEMENT */}
           {tab === 'ledger' && (
             <section>
               <div className={s.panelHead}>
                 <div>
-                  <h1 className={s.h1}>Savings &amp; Statement</h1>
-                  <p className={s.muted}>Grow your money in FD goals and download your statement anytime.</p>
+                  <h1 className={s.h1}>Savings, Gold &amp; Statement</h1>
+                  <p className={s.muted}>FD goals, 24K Digital Gold vault, and your real-time statement.</p>
                 </div>
                 <div className={s.group}>
                   <button type="button" className={s.btn} onClick={handleExport}>Export JSON</button>
                   <button type="button" className={s.btnDanger} onClick={handleReset}>Reset Data</button>
+                </div>
+              </div>
+
+              {/* 24K Digital Gold Vault */}
+              <div className={s.surfaceCard} style={{ background: 'linear-gradient(135deg, #fffbeb 0%, #ffffff 65%)', borderColor: '#fde68a' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+                  <div>
+                    <h2 className={s.h2}>24K Digital Gold</h2>
+                    <p className={s.muted} style={{ fontSize: '0.84rem', margin: '2px 0 0' }}>
+                      Savings asset · Sell back to Main Account anytime to spend.
+                    </p>
+                  </div>
+                  <span className={s.pillInfo}>{formatINR(snapshot.goldRatePerGramMinor)} / g</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '14px', flexWrap: 'wrap', marginBottom: '14px' }}>
+                  <div className={s.walletBalance} style={{ margin: 0 }}>{formatINR(snapshot.goldBalanceMinor)}</div>
+                  <span className={s.muted} style={{ fontSize: '0.9rem', fontWeight: 600 }}>
+                    {snapshot.goldGrams.toFixed(4)} g held
+                  </span>
+                </div>
+                <div className={s.group}>
+                  {[100, 500, 1000].map((rupees) => (
+                    <button
+                      key={rupees}
+                      type="button"
+                      className={`${s.btnPrimary} ${s.btnSm}`}
+                      onClick={async () => {
+                        try {
+                          await buyDigitalGold(rupees * 100);
+                          notify(`Bought ₹${rupees} of 24K Digital Gold.`);
+                          await refresh();
+                        } catch (err) {
+                          notify((err as Error).message, true);
+                        }
+                      }}
+                    >
+                      Buy ₹{rupees}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className={`${s.btn} ${s.btnSm}`}
+                    onClick={async () => {
+                      try {
+                        await sellDigitalGold(10000);
+                        notify('Sold ₹100 of Gold back to Main Account.');
+                        await refresh();
+                      } catch (err) {
+                        notify((err as Error).message, true);
+                      }
+                    }}
+                  >
+                    Sell ₹100
+                  </button>
                 </div>
               </div>
 
@@ -503,6 +616,42 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+
+              {/* Credit Score Preview & Quick FD Calculator */}
+              <div className={s.grid2} style={{ marginBottom: '20px' }}>
+                <div className={s.surfaceCard} style={{ marginBottom: 0 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <h2 className={s.h2}>Credit Score</h2>
+                    <span className={s.pillOk}>Good · Demo</span>
+                  </div>
+                  <div style={{ fontSize: '2rem', fontWeight: 700, letterSpacing: '-0.03em' }}>
+                    748 <span className={s.muted} style={{ fontSize: '1rem', fontWeight: 500 }}>/ 900</span>
+                  </div>
+                  <p className={s.muted} style={{ fontSize: '0.84rem', marginTop: '6px' }}>
+                    Indicative score preview. Live bureau tracking connects with credit partner APIs.
+                  </p>
+                </div>
+
+                <div className={s.surfaceCard} style={{ marginBottom: 0 }}>
+                  <h2 className={s.h2} style={{ marginBottom: '8px' }}>FD Return Calculator</h2>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
+                    <label className={s.label}>
+                      Amount (₹)
+                      <input className={s.input} type="number" min="1000" step="1000" value={calcPrincipal} onChange={(e) => setCalcPrincipal(Math.max(0, Number(e.target.value)))} />
+                    </label>
+                    <label className={s.label}>
+                      Tenure (Months)
+                      <input className={s.input} type="number" min="1" max="120" value={calcMonths} onChange={(e) => setCalcMonths(Math.max(1, Number(e.target.value)))} />
+                    </label>
+                  </div>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>
+                    Est. maturity at 7.50% p.a.:{' '}
+                    <span style={{ color: '#00875f' }}>
+                      {formatINR(Math.round(calcPrincipal * (1 + 0.075 * (calcMonths / 12)) * 100))}
+                    </span>
+                  </div>
+                </div>
               </div>
 
               <div className={s.surfaceCard}>

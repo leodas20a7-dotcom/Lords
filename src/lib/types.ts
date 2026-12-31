@@ -136,6 +136,17 @@ export interface AuditLog {
   createdAt: string;
 }
 
+export interface InsurancePolicy {
+  id: string;
+  planKey: string;
+  name: string;
+  category: string;
+  premiumMinor: number;
+  coverMinor: number;
+  purchasedAt: string;
+  status: 'active';
+}
+
 export interface BankState {
   schemaVersion: number;
   activeRole: ActiveRole;
@@ -148,6 +159,8 @@ export interface BankState {
   ledger_transactions: LedgerTransaction[];
   ledger_entries: LedgerEntry[];
   audit_logs: AuditLog[];
+  policies?: InsurancePolicy[];
+  goldGrams?: number;
 }
 
 export interface WalletView extends BankAccount {
@@ -180,6 +193,10 @@ export interface BankSnapshot {
   mainAccount: WalletView;
   totalPrepaidMinor: number;
   totalFdMinor: number;
+  goldBalanceMinor: number;
+  goldGrams: number;
+  goldRatePerGramMinor: number;
+  policies: InsurancePolicy[];
   cards: CardView[];
   goals: GoalView[];
   payoutRequests: PayoutRequest[];

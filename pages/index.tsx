@@ -424,7 +424,25 @@ export default function HomePage() {
               <div className={s.cardLight}>
                 <strong style={{ fontSize: '1.12rem' }}>FD &amp; Savings Goals</strong>
                 <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
-                  Set aside emergency savings at up to 7.50% p.a. indicative rate inside separate goal buckets.
+                  Up to <strong>7.50% p.a.</strong> indicative rate in goal buckets.
+                </p>
+              </div>
+              <div className={s.cardLight}>
+                <strong style={{ fontSize: '1.12rem' }}>Daily Risk Insurance</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
+                  Fraud, accident &amp; health cover starting at <strong>₹129</strong>.
+                </p>
+              </div>
+              <div className={s.cardLight}>
+                <strong style={{ fontSize: '1.12rem' }}>24K Digital Gold</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
+                  Save in pure 24K gold from <strong>₹10</strong>, sell anytime.
+                </p>
+              </div>
+              <div className={s.cardLight}>
+                <strong style={{ fontSize: '1.12rem' }}>Credit Score &amp; Tools</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
+                  Track credit health and calculate FD returns instantly.
                 </p>
               </div>
             </div>

@@ -14,9 +14,28 @@ import type {
   BankSnapshot,
   BankState,
   CardChannels,
+  InsurancePolicy,
   KycState,
   PayoutRail,
 } from './types';
+
+export const GOLD_RATE_PER_GRAM_MINOR = 785000; // ₹7,850.00 / gram (indicative 24K rate)
+
+export const INSURANCE_PLANS: Array<{
+  key: string;
+  name: string;
+  category: string;
+  tagline: string;
+  premiumMinor: number;
+  coverMinor: number;
+}> = [
+  { key: 'fraud', name: 'Digital Fraud Cover', category: 'Cyber Safety', tagline: 'Scam & phishing protection', premiumMinor: 14900, coverMinor: 10000000 },
+  { key: 'accident', name: 'Personal Accident', category: 'Daily Cover', tagline: '24/7 accidental protection', premiumMinor: 12900, coverMinor: 50000000 },
+  { key: 'hospicash', name: 'Hospital Daily Cash', category: 'Health', tagline: 'Daily payout during stays', premiumMinor: 14900, coverMinor: 3000000 },
+  { key: 'vector', name: 'Vector-Borne Cover', category: 'Seasonal', tagline: 'Dengue & malaria cover', premiumMinor: 12900, coverMinor: 2000000 },
+  { key: 'super_topup', name: 'Super Top-Up Health', category: 'Health', tagline: 'Extra cover beyond base plan', premiumMinor: 71400, coverMinor: 100000000 },
+  { key: 'vehicle', name: 'Vehicle Care', category: 'Motor', tagline: 'Bike & car damage cover', premiumMinor: 79900, coverMinor: 25000000 },
+];
 
 function randomDigits(len: number): string {
   let out = '';
@@ -85,6 +104,7 @@ export function createEmptyState(session: AuthSession): BankState {
       // Empty FD / Savings Goal accounts
       { id: 'acc_fd_emergency', userId: session.userId, currency: 'INR', type: 'fd', label: 'Emergency FD (7.50% p.a.)' },
       { id: 'acc_fd_savings', userId: session.userId, currency: 'INR', type: 'fd', label: 'General Savings FD (6.80% p.a.)' },
+      { id: 'acc_gold_vault', userId: session.userId, currency: 'INR', type: 'fd', label: '24K Digital Gold Vault' },
 
       // System clearing/pool accounts so double-entry ALWAYS balances to 0
       { id: 'sys_treasury_inr', userId: 'system', currency: 'INR', type: 'system', label: 'External Deposit Clearing' },
@@ -92,6 +112,7 @@ export function createEmptyState(session: AuthSession): BankState {
       { id: 'sys_merchant_inr', userId: 'system', currency: 'INR', type: 'system', label: 'Payment Gateway Settlement' },
       { id: 'sys_biller_inr', userId: 'system', currency: 'INR', type: 'system', label: 'BBPS Biller Pool' },
       { id: 'sys_vendor_inr', userId: 'system', currency: 'INR', type: 'system', label: 'Vendor Payout Clearing' },
+      { id: 'sys_insurance_inr', userId: 'system', currency: 'INR', type: 'system', label: 'Insurance Partner Pool' },
     ],
     cards: [
       {
@@ -170,6 +191,28 @@ async function loadOrInit(): Promise<{ session: AuthSession; state: BankState }>
   if (!state || state.schemaVersion !== 4) {
     state = createEmptyState(session);
     await localStorageAdapter.save(session.userId, state);
+  } else {
+    // Safe non-breaking migration for existing saved accounts
+    let dirty = false;
+    if (!state.accounts.some((a) => a.id === 'acc_gold_vault')) {
+      state.accounts.push({ id: 'acc_gold_vault', userId: session.userId, currency: 'INR', type: 'fd', label: '24K Digital Gold Vault' });
+      dirty = true;
+    }
+    if (!state.accounts.some((a) => a.id === 'sys_insurance_inr')) {
+      state.accounts.push({ id: 'sys_insurance_inr', userId: 'system', currency: 'INR', type: 'system', label: 'Insurance Partner Pool' });
+      dirty = true;
+    }
+    if (!state.policies) {
+      state.policies = [];
+      dirty = true;
+    }
+    if (typeof state.goldGrams !== 'number') {
+      state.goldGrams = 0;
+      dirty = true;
+    }
+    if (dirty) {
+      await localStorageAdapter.save(session.userId, state);
+    }
   }
   return { session, state };
 }
@@ -193,6 +236,9 @@ export async function getSnapshot(): Promise<BankSnapshot> {
 
   const totalPrepaidMinor = cards.reduce((acc, c) => acc + c.balanceMinor, 0);
   const totalFdMinor = goals.reduce((acc, g) => acc + g.balanceMinor, 0);
+  const goldBalanceMinor = computeAccountBalance(state, 'acc_gold_vault');
+  const goldGrams = state.goldGrams ?? 0;
+  const policies = state.policies ?? [];
 
   const transactions = state.ledger_transactions.map((tx) => ({
     ...tx,
@@ -209,6 +255,10 @@ export async function getSnapshot(): Promise<BankSnapshot> {
     mainAccount,
     totalPrepaidMinor,
     totalFdMinor,
+    goldBalanceMinor,
+    goldGrams,
+    goldRatePerGramMinor: GOLD_RATE_PER_GRAM_MINOR,
+    policies,
     cards,
     goals,
     payoutRequests: state.payout_requests,
@@ -590,6 +640,87 @@ export async function fundGoal(goalId: string, amountMinor: number, direction: '
     ],
   });
   appendAuditLog(state, session.userId, direction === 'deposit' ? 'FD_DEPOSIT' : 'FD_WITHDRAW', { goalId, amountMinor });
+  await localStorageAdapter.save(session.userId, state);
+}
+
+export async function buyInsurance(planKey: string): Promise<InsurancePolicy> {
+  const { session, state } = await loadOrInit();
+  const plan = INSURANCE_PLANS.find((p) => p.key === planKey);
+  if (!plan) throw new Error('Insurance plan not found.');
+  const available = computeAccountBalance(state, 'acc_main_inr');
+  if (available < plan.premiumMinor) {
+    throw new Error(`Insufficient balance (${formatINR(available)}). Add funds first.`);
+  }
+  postTransaction(state, {
+    idempotencyKey: makeId('idem'),
+    type: 'insurance_purchase',
+    description: `Insurance · ${plan.name}`,
+    entries: [
+      { accountId: 'acc_main_inr', currency: 'INR', direction: 'debit', amountMinor: plan.premiumMinor },
+      { accountId: 'sys_insurance_inr', currency: 'INR', direction: 'credit', amountMinor: plan.premiumMinor },
+    ],
+  });
+  const policy: InsurancePolicy = {
+    id: makeId('pol'),
+    planKey: plan.key,
+    name: plan.name,
+    category: plan.category,
+    premiumMinor: plan.premiumMinor,
+    coverMinor: plan.coverMinor,
+    purchasedAt: new Date().toISOString(),
+    status: 'active',
+  };
+  state.policies = [policy, ...(state.policies ?? [])];
+  appendAuditLog(state, session.userId, 'INSURANCE_PURCHASED', { planKey, premiumMinor: plan.premiumMinor });
+  await localStorageAdapter.save(session.userId, state);
+  return policy;
+}
+
+export async function buyDigitalGold(amountMinor: number): Promise<void> {
+  const { session, state } = await loadOrInit();
+  if (!Number.isInteger(amountMinor) || amountMinor < 1000) {
+    throw new Error('Minimum Digital Gold purchase is ₹10.');
+  }
+  const available = computeAccountBalance(state, 'acc_main_inr');
+  if (available < amountMinor) {
+    throw new Error(`Insufficient balance (${formatINR(available)}). Add funds first.`);
+  }
+  postTransaction(state, {
+    idempotencyKey: makeId('idem'),
+    type: 'gold_buy',
+    description: 'Bought 24K Digital Gold',
+    entries: [
+      { accountId: 'acc_main_inr', currency: 'INR', direction: 'debit', amountMinor },
+      { accountId: 'acc_gold_vault', currency: 'INR', direction: 'credit', amountMinor },
+    ],
+  });
+  const grams = amountMinor / GOLD_RATE_PER_GRAM_MINOR;
+  state.goldGrams = Number(((state.goldGrams ?? 0) + grams).toFixed(4));
+  appendAuditLog(state, session.userId, 'GOLD_BOUGHT', { amountMinor, grams });
+  await localStorageAdapter.save(session.userId, state);
+}
+
+export async function sellDigitalGold(amountMinor: number): Promise<void> {
+  const { session, state } = await loadOrInit();
+  if (!Number.isInteger(amountMinor) || amountMinor <= 0) {
+    throw new Error('Enter a valid amount to sell.');
+  }
+  const goldBal = computeAccountBalance(state, 'acc_gold_vault');
+  if (goldBal < amountMinor) {
+    throw new Error(`Insufficient Gold Vault balance (${formatINR(goldBal)}).`);
+  }
+  postTransaction(state, {
+    idempotencyKey: makeId('idem'),
+    type: 'gold_sell',
+    description: 'Sold 24K Digital Gold',
+    entries: [
+      { accountId: 'acc_gold_vault', currency: 'INR', direction: 'debit', amountMinor },
+      { accountId: 'acc_main_inr', currency: 'INR', direction: 'credit', amountMinor },
+    ],
+  });
+  const grams = amountMinor / GOLD_RATE_PER_GRAM_MINOR;
+  state.goldGrams = Math.max(0, Number(((state.goldGrams ?? 0) - grams).toFixed(4)));
+  appendAuditLog(state, session.userId, 'GOLD_SOLD', { amountMinor, grams });
   await localStorageAdapter.save(session.userId, state);
 }
 
