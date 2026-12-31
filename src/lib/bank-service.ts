@@ -16,8 +16,34 @@ import type {
   CardChannels,
   InsurancePolicy,
   KycState,
+  LoanApplication,
   PayoutRail,
 } from './types';
+
+export const LOAN_PRODUCTS: Array<{
+  key: string;
+  name: string;
+  category: string;
+  tagline: string;
+  maxAmountMinor: number;
+  ratePct: number;
+  defaultTenureMonths: number;
+}> = [
+  { key: 'credit_line', name: 'Personal Credit Line', category: 'Flexible', tagline: 'Interest only on amount used', maxAmountMinor: 50000000, ratePct: 14.5, defaultTenureMonths: 12 },
+  { key: 'pay_later', name: 'Pay Later via UPI', category: 'Instant', tagline: 'Zero-fee short-term limit', maxAmountMinor: 1500000, ratePct: 0, defaultTenureMonths: 1 },
+  { key: 'personal', name: 'Personal Loan', category: 'Unsecured', tagline: 'Fast approval, 3–48 mo EMI', maxAmountMinor: 50000000, ratePct: 13.5, defaultTenureMonths: 24 },
+  { key: 'medical', name: 'Medical Loan', category: 'Emergency', tagline: 'Quick cash for hospital bills', maxAmountMinor: 30000000, ratePct: 12.0, defaultTenureMonths: 18 },
+  { key: 'education', name: 'Education Loan', category: 'Student', tagline: 'Courses, exams & upskilling', maxAmountMinor: 25000000, ratePct: 11.5, defaultTenureMonths: 24 },
+  { key: 'vehicle', name: 'Vehicle Loan', category: 'Auto', tagline: 'Two-wheeler & used car EMIs', maxAmountMinor: 40000000, ratePct: 10.9, defaultTenureMonths: 36 },
+];
+
+export function calculateMonthlyEmi(principalMinor: number, annualRatePct: number, tenureMonths: number): number {
+  if (tenureMonths <= 0 || principalMinor <= 0) return 0;
+  if (annualRatePct <= 0) return Math.round(principalMinor / tenureMonths);
+  const r = annualRatePct / 12 / 100;
+  const pow = Math.pow(1 + r, tenureMonths);
+  return Math.round((principalMinor * r * pow) / (pow - 1));
+}
 
 export const GOLD_RATE_PER_GRAM_MINOR = 785000; // ₹7,850.00 / gram (indicative 24K rate)
 
@@ -210,6 +236,10 @@ async function loadOrInit(): Promise<{ session: AuthSession; state: BankState }>
       state.goldGrams = 0;
       dirty = true;
     }
+    if (!state.loans) {
+      state.loans = [];
+      dirty = true;
+    }
     if (dirty) {
       await localStorageAdapter.save(session.userId, state);
     }
@@ -239,6 +269,7 @@ export async function getSnapshot(): Promise<BankSnapshot> {
   const goldBalanceMinor = computeAccountBalance(state, 'acc_gold_vault');
   const goldGrams = state.goldGrams ?? 0;
   const policies = state.policies ?? [];
+  const loans = state.loans ?? [];
 
   const transactions = state.ledger_transactions.map((tx) => ({
     ...tx,
@@ -259,6 +290,7 @@ export async function getSnapshot(): Promise<BankSnapshot> {
     goldGrams,
     goldRatePerGramMinor: GOLD_RATE_PER_GRAM_MINOR,
     policies,
+    loans,
     cards,
     goals,
     payoutRequests: state.payout_requests,
@@ -722,6 +754,39 @@ export async function sellDigitalGold(amountMinor: number): Promise<void> {
   state.goldGrams = Math.max(0, Number(((state.goldGrams ?? 0) - grams).toFixed(4)));
   appendAuditLog(state, session.userId, 'GOLD_SOLD', { amountMinor, grams });
   await localStorageAdapter.save(session.userId, state);
+}
+
+export async function applyLoanDemo(input: {
+  productKey: string;
+  amountMinor: number;
+  tenureMonths: number;
+}): Promise<LoanApplication> {
+  const { session, state } = await loadOrInit();
+  const product = LOAN_PRODUCTS.find((p) => p.key === input.productKey);
+  if (!product) throw new Error('Loan product not found.');
+  if (input.amountMinor <= 0 || input.amountMinor > product.maxAmountMinor) {
+    throw new Error(`Enter an amount up to ${formatINR(product.maxAmountMinor)}.`);
+  }
+  const emi = calculateMonthlyEmi(input.amountMinor, product.ratePct, input.tenureMonths);
+  const app: LoanApplication = {
+    id: makeId('loan'),
+    productKey: product.key,
+    name: product.name,
+    amountMinor: input.amountMinor,
+    tenureMonths: input.tenureMonths,
+    ratePct: product.ratePct,
+    monthlyEmiMinor: emi,
+    status: 'approved_demo',
+    createdAt: new Date().toISOString(),
+  };
+  state.loans = [app, ...(state.loans ?? [])];
+  appendAuditLog(state, session.userId, 'LOAN_APPLIED_DEMO', {
+    productKey: product.key,
+    amountMinor: input.amountMinor,
+    tenureMonths: input.tenureMonths,
+  });
+  await localStorageAdapter.save(session.userId, state);
+  return app;
 }
 
 export async function resetDatabase(): Promise<BankSnapshot> {

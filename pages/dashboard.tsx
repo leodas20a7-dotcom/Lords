@@ -5,8 +5,11 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { getSession, logOut } from '@/lib/auth';
 import {
   INSURANCE_PLANS,
+  LOAN_PRODUCTS,
+  applyLoanDemo,
   buyDigitalGold,
   buyInsurance,
+  calculateMonthlyEmi,
   checkoutWithCard,
   depositFunds,
   exportDatabaseJSON,
@@ -26,7 +29,7 @@ import {
 import type { BankSnapshot, TransactionView } from '@/lib/types';
 import * as s from '@/styles/dashboard.css';
 
-type TabKey = 'overview' | 'cards' | 'upi' | 'insurance' | 'ledger';
+type TabKey = 'overview' | 'cards' | 'upi' | 'insurance' | 'loans' | 'ledger';
 type AddMoneyTab = 'upi' | 'bank' | 'sandbox';
 
 const CARD_BG: Record<string, string> = {
@@ -65,6 +68,9 @@ export default function DashboardPage() {
   const [billAmt, setBillAmt] = useState('');
   const [calcPrincipal, setCalcPrincipal] = useState(10000);
   const [calcMonths, setCalcMonths] = useState(12);
+  const [emiAmt, setEmiAmt] = useState(50000);
+  const [emiRate, setEmiRate] = useState(13.5);
+  const [emiMonths, setEmiMonths] = useState(12);
 
   const notify = useCallback((msg: string, err = false) => {
     setToast({ msg, err });
@@ -254,13 +260,14 @@ export default function DashboardPage() {
             </div>
           </header>
 
-          {/* Clean 5-tab Navigation */}
+          {/* Clean 6-tab Navigation */}
           <nav className={s.tabs} role="tablist">
             {([
               ['overview', 'Overview'],
               ['cards', 'Cards'],
               ['upi', 'UPI & Bills'],
               ['insurance', 'Insurance'],
+              ['loans', 'Loans'],
               ['ledger', 'Savings & Gold'],
             ] as [TabKey, string][]).map(([key, label]) => (
               <button
@@ -307,8 +314,11 @@ export default function DashboardPage() {
                   <button type="button" className={s.quickBtn} onClick={() => setTab('cards')}>
                     Cards
                   </button>
-                  <button type="button" className={s.quickBtn} onClick={() => setTab('upi')}>
-                    Pay Bills
+                  <button type="button" className={s.quickBtn} onClick={() => setTab('insurance')}>
+                    Insurance
+                  </button>
+                  <button type="button" className={s.quickBtn} onClick={() => setTab('loans')}>
+                    Loans
                   </button>
                 </div>
               </div>
@@ -533,6 +543,148 @@ export default function DashboardPage() {
               </div>
             </section>
           )}
+
+          {/* LOANS & CREDIT */}
+          {tab === 'loans' && (() => {
+            const emiMinor = calculateMonthlyEmi(emiAmt * 100, emiRate, emiMonths);
+            const totalPayableMinor = emiMinor * emiMonths;
+            const totalInterestMinor = Math.max(0, totalPayableMinor - emiAmt * 100);
+            return (
+              <section>
+                <div className={s.panelHead}>
+                  <div>
+                    <h1 className={s.h1}>Loans &amp; Credit</h1>
+                    <p className={s.muted}>Personal credit lines, Pay Later via UPI, and instant EMI planning. Indicative demo offers.</p>
+                  </div>
+                  <span className={s.pillOk}>Score: 748 / 900</span>
+                </div>
+
+                {/* Top Summary Highlights */}
+                <div className={s.grid2} style={{ marginBottom: '20px' }}>
+                  <div className={s.surfaceCard} style={{ background: 'linear-gradient(135deg, #0b1220 0%, #142847 100%)', color: '#fff', borderColor: '#0b1220', marginBottom: 0 }}>
+                    <div style={{ fontSize: '0.8rem', opacity: 0.78 }}>Pre-approved Credit Line</div>
+                    <div className={s.walletBalance} style={{ color: '#fff', margin: '6px 0' }}>Up to ₹5,00,000</div>
+                    <div style={{ fontSize: '0.82rem', opacity: 0.82 }}>Pay interest only on the amount you withdraw.</div>
+                  </div>
+                  <div className={s.surfaceCard} style={{ background: 'linear-gradient(135deg, #eef6ff 0%, #ffffff 70%)', borderColor: '#bfdbfe', marginBottom: 0 }}>
+                    <div style={{ fontSize: '0.8rem', color: '#1d4ed8', fontWeight: 600 }}>Pay Later via UPI</div>
+                    <div className={s.walletBalance} style={{ margin: '6px 0' }}>₹15,000 limit</div>
+                    <div className={s.muted} style={{ fontSize: '0.82rem' }}>Spend today via UPI, settle smoothly next month.</div>
+                  </div>
+                </div>
+
+                {/* Interactive EMI Calculator */}
+                <div className={s.surfaceCard} style={{ marginBottom: '20px' }}>
+                  <h2 className={s.h2} style={{ marginBottom: '12px' }}>Instant EMI Calculator</h2>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '14px' }}>
+                    <label className={s.label}>
+                      Loan Amount (₹)
+                      <input className={s.input} type="number" min="5000" max="500000" step="5000" value={emiAmt} onChange={(e) => setEmiAmt(Math.max(1000, Number(e.target.value)))} />
+                    </label>
+                    <label className={s.label}>
+                      Interest (% p.a.)
+                      <input className={s.input} type="number" min="0" max="36" step="0.5" value={emiRate} onChange={(e) => setEmiRate(Math.max(0, Number(e.target.value)))} />
+                    </label>
+                    <label className={s.label}>
+                      Tenure (Months)
+                      <input className={s.input} type="number" min="1" max="60" value={emiMonths} onChange={(e) => setEmiMonths(Math.max(1, Number(e.target.value)))} />
+                    </label>
+                  </div>
+                  <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', padding: '12px 14px', borderRadius: '14px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                    <div>
+                      <div className={s.muted} style={{ fontSize: '0.75rem' }}>Monthly EMI</div>
+                      <strong style={{ fontSize: '1.2rem', color: '#0b1220' }}>{formatINR(emiMinor)}</strong>
+                    </div>
+                    <div>
+                      <div className={s.muted} style={{ fontSize: '0.75rem' }}>Total Interest</div>
+                      <strong style={{ fontSize: '1.05rem', color: '#376cd5' }}>{formatINR(totalInterestMinor)}</strong>
+                    </div>
+                    <div>
+                      <div className={s.muted} style={{ fontSize: '0.75rem' }}>Total Payable</div>
+                      <strong style={{ fontSize: '1.05rem' }}>{formatINR(totalPayableMinor)}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Loan Purpose Cards */}
+                <div className={s.grid2} style={{ marginBottom: '20px' }}>
+                  {LOAN_PRODUCTS.map((prod) => {
+                    const applied = snapshot.loans.some((l) => l.productKey === prod.key);
+                    return (
+                      <div key={prod.key} className={s.surfaceCard} style={{ marginBottom: 0 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                          <span className={s.pillInfo}>{prod.category}</span>
+                          {applied && <span className={s.pillOk}>Applied</span>}
+                        </div>
+                        <h2 className={s.h2} style={{ marginBottom: '2px' }}>{prod.name}</h2>
+                        <p className={s.muted} style={{ fontSize: '0.86rem', marginBottom: '12px' }}>{prod.tagline}</p>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px' }}>
+                          <div>
+                            <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>Up to {formatINR(prod.maxAmountMinor)}</div>
+                            <div className={s.muted} style={{ fontSize: '0.76rem' }}>
+                              {prod.ratePct === 0 ? '0% short-term demo' : `From ${prod.ratePct}% p.a.`}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className={applied ? `${s.btn} ${s.btnSm}` : `${s.btnPrimary} ${s.btnSm}`}
+                            disabled={applied}
+                            onClick={async () => {
+                              try {
+                                const defaultAmt = Math.min(prod.maxAmountMinor, Math.max(500000, emiAmt * 100));
+                                await applyLoanDemo({
+                                  productKey: prod.key,
+                                  amountMinor: defaultAmt,
+                                  tenureMonths: prod.defaultTenureMonths,
+                                });
+                                notify(`Demo eligibility checked for ${prod.name}!`);
+                                await refresh();
+                              } catch (err) {
+                                notify((err as Error).message, true);
+                              }
+                            }}
+                          >
+                            {applied ? 'Requested ✓' : 'Check Eligibility'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Applications List */}
+                {snapshot.loans.length > 0 && (
+                  <div className={s.surfaceCard}>
+                    <h2 className={s.h2} style={{ marginBottom: '10px' }}>Your Loan Requests (Demo)</h2>
+                    <div className={s.tableWrap}>
+                      <table className={s.table}>
+                        <thead>
+                          <tr>
+                            <th className={s.th}>Product</th>
+                            <th className={s.th}>Amount</th>
+                            <th className={s.th}>Monthly EMI</th>
+                            <th className={s.th}>Tenure</th>
+                            <th className={s.th}>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {snapshot.loans.map((l) => (
+                            <tr key={l.id}>
+                              <td className={s.td}><strong>{l.name}</strong></td>
+                              <td className={s.td}>{formatINR(l.amountMinor)}</td>
+                              <td className={s.td}>{formatINR(l.monthlyEmiMinor)}</td>
+                              <td className={s.td}>{l.tenureMonths} mo</td>
+                              <td className={s.td}><span className={s.pillOk}>Pre-Approved (Demo)</span></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </section>
+            );
+          })()}
 
           {/* SAVINGS, DIGITAL GOLD & STATEMENT */}
           {tab === 'ledger' && (

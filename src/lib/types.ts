@@ -147,6 +147,18 @@ export interface InsurancePolicy {
   status: 'active';
 }
 
+export interface LoanApplication {
+  id: string;
+  productKey: string;
+  name: string;
+  amountMinor: number;
+  tenureMonths: number;
+  ratePct: number;
+  monthlyEmiMinor: number;
+  status: 'approved_demo' | 'pending_review';
+  createdAt: string;
+}
+
 export interface BankState {
   schemaVersion: number;
   activeRole: ActiveRole;
@@ -161,6 +173,7 @@ export interface BankState {
   audit_logs: AuditLog[];
   policies?: InsurancePolicy[];
   goldGrams?: number;
+  loans?: LoanApplication[];
 }
 
 export interface WalletView extends BankAccount {
@@ -197,6 +210,7 @@ export interface BankSnapshot {
   goldGrams: number;
   goldRatePerGramMinor: number;
   policies: InsurancePolicy[];
+  loans: LoanApplication[];
   cards: CardView[];
   goals: GoalView[];
   payoutRequests: PayoutRequest[];

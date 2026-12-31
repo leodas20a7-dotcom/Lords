@@ -135,9 +135,10 @@ export default function HomePage() {
               <span>Lords</span>
             </Link>
             <nav className={s.navLinks} aria-label="Primary">
-              <a href="#how-it-works" className={s.navTrigger} style={{ display: 'inline-flex', alignItems: 'center' }}>Prepaid Cards</a>
-              <a href="#cards" className={s.navTrigger} style={{ display: 'inline-flex', alignItems: 'center' }}>Card Types</a>
+              <a href="#cards" className={s.navTrigger} style={{ display: 'inline-flex', alignItems: 'center' }}>Cards</a>
               <a href="#consumer" className={s.navTrigger} style={{ display: 'inline-flex', alignItems: 'center' }}>UPI &amp; Bills</a>
+              <a href="#consumer" className={s.navTrigger} style={{ display: 'inline-flex', alignItems: 'center' }}>Insurance</a>
+              <a href="#consumer" className={s.navTrigger} style={{ display: 'inline-flex', alignItems: 'center' }}>Loans</a>
             </nav>
           </div>
           <div className={s.headerActions}>
@@ -207,6 +208,7 @@ export default function HomePage() {
               <a href="#how-it-works" onClick={() => setMobileOpen(false)} style={{ padding: '12px 10px', fontWeight: 600, borderRadius: '12px' }}>How it works</a>
               <a href="#cards" onClick={() => setMobileOpen(false)} style={{ padding: '12px 10px', fontWeight: 600, borderRadius: '12px' }}>Card types</a>
               <a href="#consumer" onClick={() => setMobileOpen(false)} style={{ padding: '12px 10px', fontWeight: 600, borderRadius: '12px' }}>UPI, Bills &amp; FD</a>
+              <a href="#consumer" onClick={() => setMobileOpen(false)} style={{ padding: '12px 10px', fontWeight: 600, borderRadius: '12px' }}>Insurance &amp; Loans</a>
               <a href="#partner" onClick={() => setMobileOpen(false)} style={{ padding: '12px 10px', fontWeight: 600, borderRadius: '12px' }}>Security &amp; KYC</a>
             </nav>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '8px', borderTop: '1px solid #e5e7eb' }}>
@@ -424,6 +426,12 @@ export default function HomePage() {
                 <strong style={{ fontSize: '1.12rem' }}>FD &amp; Savings Goals</strong>
                 <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
                   Up to <strong>7.50% p.a.</strong> indicative rate in goal buckets.
+                </p>
+              </div>
+              <div className={s.cardLight}>
+                <strong style={{ fontSize: '1.12rem' }}>Loans &amp; Credit Line</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
+                  Up to <strong>₹5 Lakhs</strong> credit line &amp; Pay Later via UPI.
                 </p>
               </div>
               <div className={s.cardLight}>
