@@ -491,7 +491,7 @@ export const sectionLight = style({
   color: vars.color.fg,
   overflow: 'hidden',
   '@media': {
-    'screen and (max-width: 640px)': { padding: '72px 0' },
+    'screen and (max-width: 640px)': { padding: '44px 0' },
   },
 });
 
@@ -503,7 +503,7 @@ export const sectionAtmosphere = style({
     'radial-gradient(900px 440px at 50% 0%, rgba(255, 168, 92, 0.28), transparent 65%), linear-gradient(180deg, #1b2a44 0%, #2a3048 45%, #161820 100%)',
   overflow: 'hidden',
   '@media': {
-    'screen and (max-width: 640px)': { padding: '72px 0' },
+    'screen and (max-width: 640px)': { padding: '44px 0' },
   },
 });
 
@@ -514,7 +514,7 @@ export const sectionElevated = style({
   color: '#ffffff',
   overflow: 'hidden',
   '@media': {
-    'screen and (max-width: 640px)': { padding: '72px 0' },
+    'screen and (max-width: 640px)': { padding: '44px 0' },
   },
 });
 
@@ -525,7 +525,7 @@ export const sectionDark = style({
   color: '#ffffff',
   overflow: 'hidden',
   '@media': {
-    'screen and (max-width: 640px)': { padding: '72px 0' },
+    'screen and (max-width: 640px)': { padding: '44px 0' },
   },
 });
 
@@ -545,7 +545,7 @@ export const centerHead = style({
   alignItems: 'center',
   marginBottom: '52px',
   '@media': {
-    'screen and (max-width: 640px)': { marginBottom: '36px' },
+    'screen and (max-width: 640px)': { marginBottom: '22px' },
   },
 });
 
@@ -555,7 +555,22 @@ export const trioGrid = style({
   gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
   gap: '22px',
   '@media': {
-    'screen and (max-width: 900px)': { gridTemplateColumns: '1fr' },
+    'screen and (max-width: 900px)': {
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+      gap: '10px',
+    },
+  },
+});
+
+export const stepsGrid = style({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+  gap: '22px',
+  '@media': {
+    'screen and (max-width: 900px)': {
+      gridTemplateColumns: '1fr',
+      gap: '10px',
+    },
   },
 });
 
@@ -570,6 +585,8 @@ export const cardLight = style({
   '@media': {
     'screen and (max-width: 900px)': {
       transform: 'none !important',
+      padding: '15px 14px',
+      borderRadius: '18px',
     },
   },
 });
@@ -960,6 +977,12 @@ export const planCard = style({
   ':hover': {
     transform: 'translateY(-4px)',
     borderColor: 'rgba(255, 255, 255, 0.38)',
+  },
+  '@media': {
+    'screen and (max-width: 900px)': {
+      padding: '14px',
+      borderRadius: '16px',
+    },
   },
 });
 

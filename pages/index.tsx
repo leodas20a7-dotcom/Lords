@@ -301,31 +301,31 @@ export default function HomePage() {
         <section className={s.sectionLight} id="how-it-works">
           <div className={s.container}>
             <div ref={flowReveal.ref} className={`${s.centerHead} ${s.reveal} ${flowReveal.visible ? s.revealVisible : ''}`}>
-              <h2 className={s.displayLg}>How Safe Prepaid Cards protect you</h2>
+              <h2 className={s.displayLg}>3 steps to safe spend</h2>
               <p className={s.lead} style={{ color: '#5f6672', marginBottom: 0 }}>
-                Three simple steps so your salary account is never exposed on an online payment gateway.
+                Your main bank stays protected online.
               </p>
             </div>
-            <div className={s.trioGrid}>
+            <div className={s.stepsGrid}>
               <div className={s.cardLight}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#376cd5', marginBottom: '8px' }}>STEP 01</div>
-                <strong style={{ fontSize: '1.2rem' }}>Load exact amount</strong>
-                <p style={{ color: '#5f6672', fontSize: '0.92rem', lineHeight: 1.5, margin: '8px 0 0' }}>
-                  Move ₹1,000 or ₹2,000 from your main account into a separate prepaid card wallet before shopping.
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#376cd5', marginBottom: '4px' }}>01</div>
+                <strong style={{ fontSize: '1.05rem' }}>Load exact amount</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.86rem', lineHeight: 1.4, margin: '4px 0 0' }}>
+                  Top up only what you need.
                 </p>
               </div>
               <div className={s.cardFeatured}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#7ef7d6', marginBottom: '8px' }}>STEP 02</div>
-                <strong style={{ fontSize: '1.2rem' }}>Set strict limits</strong>
-                <p style={{ opacity: 0.82, fontSize: '0.92rem', lineHeight: 1.5, margin: '8px 0 0' }}>
-                  Cap per-transaction spend, disable international charges, freeze instantly, or use a one-time card.
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#7ef7d6', marginBottom: '4px' }}>02</div>
+                <strong style={{ fontSize: '1.05rem' }}>Set limits or freeze</strong>
+                <p style={{ opacity: 0.82, fontSize: '0.86rem', lineHeight: 1.4, margin: '4px 0 0' }}>
+                  Control spend in one tap.
                 </p>
               </div>
               <div className={s.cardLight}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#376cd5', marginBottom: '8px' }}>STEP 03</div>
-                <strong style={{ fontSize: '1.2rem' }}>Main bank stays safe</strong>
-                <p style={{ color: '#5f6672', fontSize: '0.92rem', lineHeight: 1.5, margin: '8px 0 0' }}>
-                  Any charge above the loaded balance or cap is automatically declined — zero risk to your savings.
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#376cd5', marginBottom: '4px' }}>03</div>
+                <strong style={{ fontSize: '1.05rem' }}>Main bank stays safe</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.86rem', lineHeight: 1.4, margin: '4px 0 0' }}>
+                  Over-limit charges auto-decline.
                 </p>
               </div>
             </div>
@@ -400,92 +400,66 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* EVERYDAY BANKING */}
+        {/* EVERYDAY BANKING (Compact 2-col tiles on mobile) */}
         <section className={s.sectionLight} id="consumer">
           <div className={s.container}>
             <div ref={freoReveal.ref} className={`${s.centerHead} ${s.reveal} ${freoReveal.visible ? s.revealVisible : ''}`}>
-              <h2 className={s.displayLg}>Everyday banking, simplified</h2>
+              <h2 className={s.displayLg}>All your money, one app</h2>
               <p className={s.lead} style={{ color: '#5f6672', marginBottom: 0 }}>
-                Instant UPI payments, monthly bill pay, and high-yield savings goals in one clean app.
+                Simple tools for spend, save &amp; protect.
               </p>
             </div>
             <div className={s.trioGrid}>
               <div className={s.cardLight}>
-                <strong style={{ fontSize: '1.12rem' }}>Instant UPI Transfers</strong>
-                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
-                  Send and receive money in seconds using your personal Lords UPI ID with zero hidden charges.
-                </p>
+                <strong style={{ fontSize: '0.98rem' }}>UPI Transfers</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.82rem', margin: '4px 0 0' }}>Instant ₹ payouts</p>
               </div>
               <div className={s.cardLight}>
-                <strong style={{ fontSize: '1.12rem' }}>Bill Payments &amp; Recharge</strong>
-                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
-                  Pay Electricity, Broadband, Mobile Recharge, and FASTag bills with instant receipts.
-                </p>
+                <strong style={{ fontSize: '0.98rem' }}>Bill Pay</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.82rem', margin: '4px 0 0' }}>Power, net &amp; FASTag</p>
               </div>
               <div className={s.cardLight}>
-                <strong style={{ fontSize: '1.12rem' }}>FD &amp; Savings Goals</strong>
-                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
-                  Up to <strong>7.50% p.a.</strong> indicative rate in goal buckets.
-                </p>
+                <strong style={{ fontSize: '0.98rem' }}>FD Savings</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.82rem', margin: '4px 0 0' }}>Up to <strong>7.50% p.a.</strong></p>
               </div>
               <div className={s.cardLight}>
-                <strong style={{ fontSize: '1.12rem' }}>Loans &amp; Credit Line</strong>
-                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
-                  Up to <strong>₹5 Lakhs</strong> credit line &amp; Pay Later via UPI.
-                </p>
+                <strong style={{ fontSize: '0.98rem' }}>Loans</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.82rem', margin: '4px 0 0' }}>Up to <strong>₹5 Lakhs</strong></p>
               </div>
               <div className={s.cardLight}>
-                <strong style={{ fontSize: '1.12rem' }}>Daily Risk Insurance</strong>
-                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
-                  Fraud, accident &amp; health cover starting at <strong>₹129</strong>.
-                </p>
+                <strong style={{ fontSize: '0.98rem' }}>Insurance</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.82rem', margin: '4px 0 0' }}>From <strong>₹129</strong></p>
               </div>
               <div className={s.cardLight}>
-                <strong style={{ fontSize: '1.12rem' }}>24K Digital Gold</strong>
-                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
-                  Save in pure 24K gold from <strong>₹10</strong>, sell anytime.
-                </p>
-              </div>
-              <div className={s.cardLight}>
-                <strong style={{ fontSize: '1.12rem' }}>Credit Score &amp; Tools</strong>
-                <p style={{ color: '#5f6672', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 0' }}>
-                  Track credit health and calculate FD returns instantly.
-                </p>
+                <strong style={{ fontSize: '0.98rem' }}>24K Gold</strong>
+                <p style={{ color: '#5f6672', fontSize: '0.82rem', margin: '4px 0 0' }}>Start at <strong>₹10</strong></p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* PARTNER BANK TRANSPARENCY */}
+        {/* TRUST & SAFETY */}
         <section className={s.sectionDark} id="partner">
           <div className={s.container}>
             <div ref={vangheeReveal.ref} className={`${s.centerHead} ${s.reveal} ${vangheeReveal.visible ? s.revealVisible : ''}`}>
               <h2 className={s.displayLg}>Safe by design</h2>
-              <p className={s.lead}>
-                Built with strict prepaid isolation, paperless KYC verification, and real-time balance protection.
-              </p>
+              <p className={s.lead}>Protected balances, masked KYC &amp; real-time statements.</p>
               <Link href="/auth?mode=signup" className={s.btnLight}>
-                Create Your Free Account &rarr;
+                Get Started &rarr;
               </Link>
             </div>
             <div className={s.trioGrid}>
               <div className={s.planCard}>
-                <strong style={{ fontSize: '1.08rem' }}>Protected Balances</strong>
-                <p style={{ color: '#9ca3af', fontSize: '0.88rem', lineHeight: 1.5, margin: '6px 0 0' }}>
-                  Your main bank balance is strictly isolated from every online prepaid debit card wallet.
-                </p>
+                <strong style={{ fontSize: '0.96rem' }}>Isolated Cards</strong>
+                <p style={{ color: '#9ca3af', fontSize: '0.8rem', margin: '4px 0 0' }}>Main bank hidden</p>
               </div>
               <div className={s.planCard}>
-                <strong style={{ fontSize: '1.08rem' }}>Paperless KYC</strong>
-                <p style={{ color: '#9ca3af', fontSize: '0.88rem', lineHeight: 1.5, margin: '6px 0 0' }}>
-                  Quick PAN, Aadhaar, and selfie verification with sensitive IDs masked immediately.
-                </p>
+                <strong style={{ fontSize: '0.96rem' }}>Paperless KYC</strong>
+                <p style={{ color: '#9ca3af', fontSize: '0.8rem', margin: '4px 0 0' }}>IDs masked fast</p>
               </div>
               <div className={s.planCard}>
-                <strong style={{ fontSize: '1.08rem' }}>Instant Statement</strong>
-                <p style={{ color: '#9ca3af', fontSize: '0.88rem', lineHeight: 1.5, margin: '6px 0 0' }}>
-                  Track every deposit, prepaid card load, bill, and UPI payment in one clear statement.
-                </p>
+                <strong style={{ fontSize: '0.96rem' }}>Live Ledger</strong>
+                <p style={{ color: '#9ca3af', fontSize: '0.8rem', margin: '4px 0 0' }}>Balanced receipts</p>
               </div>
             </div>
           </div>
