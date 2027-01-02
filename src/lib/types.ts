@@ -145,6 +145,38 @@ export interface InsurancePolicy {
   coverMinor: number;
   purchasedAt: string;
   status: 'active';
+  policyNumber?: string;
+  nomineeName?: string;
+  nomineeRelation?: string;
+  vehicleNo?: string;
+  validFrom?: string;
+  validTill?: string;
+  basePremiumMinor?: number;
+  gstMinor?: number;
+}
+
+export type ClaimStatus = 'submitted' | 'under_review' | 'approved';
+
+export interface InsuranceClaim {
+  id: string;
+  policyId: string;
+  policyNumber: string;
+  policyName: string;
+  reason: string;
+  amountMinor: number;
+  note?: string;
+  status: ClaimStatus;
+  createdAt: string;
+}
+
+export interface EmiInstallment {
+  installmentNo: number;
+  dueDate: string;
+  amountMinor: number;
+  principalMinor: number;
+  interestMinor: number;
+  status: 'pending' | 'paid';
+  paidAt?: string;
 }
 
 export interface LoanApplication {
@@ -155,8 +187,18 @@ export interface LoanApplication {
   tenureMonths: number;
   ratePct: number;
   monthlyEmiMinor: number;
-  status: 'approved_demo' | 'pending_review';
+  status: 'approved_demo' | 'active' | 'closed' | 'pending_review';
   createdAt: string;
+  loanNumber?: string;
+  processingFeeMinor?: number;
+  netDisbursedMinor?: number;
+  aprPct?: number;
+  totalInterestMinor?: number;
+  totalPayableMinor?: number;
+  repaymentDay?: number;
+  mandateAccepted?: boolean;
+  disbursedToMain?: boolean;
+  emiSchedule?: EmiInstallment[];
 }
 
 export interface BankState {
@@ -172,6 +214,7 @@ export interface BankState {
   ledger_entries: LedgerEntry[];
   audit_logs: AuditLog[];
   policies?: InsurancePolicy[];
+  claims?: InsuranceClaim[];
   goldGrams?: number;
   loans?: LoanApplication[];
 }
@@ -210,6 +253,7 @@ export interface BankSnapshot {
   goldGrams: number;
   goldRatePerGramMinor: number;
   policies: InsurancePolicy[];
+  claims: InsuranceClaim[];
   loans: LoanApplication[];
   cards: CardView[];
   goals: GoalView[];

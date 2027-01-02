@@ -449,11 +449,13 @@ export const heroPrimaryBtn = style([
 export const heroSecondaryBtn = style([
   btnGlass,
   {
+    display: 'none',
     background: 'rgba(255, 255, 255, 0.2)',
     borderColor: 'rgba(255, 255, 255, 0.55)',
     color: '#ffffff',
     '@media': {
       'screen and (max-width: 960px)': {
+        display: 'inline-flex',
         width: '100%',
         height: '46px',
         padding: '0 12px',
@@ -657,6 +659,30 @@ export const cardFeatured = style([
     borderColor: '#14171c',
   },
 ]);
+
+export const desktopOnlyDesc = style({
+  color: '#6b7280',
+  fontSize: '0.84rem',
+  lineHeight: 1.48,
+  margin: '8px 0 0',
+  '@media': {
+    'screen and (max-width: 900px)': {
+      display: 'none',
+    },
+  },
+});
+
+export const desktopOnlyDescDark = style({
+  color: 'rgba(255, 255, 255, 0.72)',
+  fontSize: '0.84rem',
+  lineHeight: 1.48,
+  margin: '8px 0 0',
+  '@media': {
+    'screen and (max-width: 900px)': {
+      display: 'none',
+    },
+  },
+});
 
 /* ===== Pill Switcher ===== */
 export const pillRow = style({

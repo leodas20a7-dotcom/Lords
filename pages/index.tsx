@@ -356,6 +356,7 @@ export default function HomePage() {
                 <p style={{ color: '#5f6672', fontSize: '0.86rem', lineHeight: 1.4, margin: '4px 0 0' }}>
                   Top up only what you need.
                 </p>
+                <p className={s.desktopOnlyDesc}>Move just the amount you plan to spend into a separate prepaid card wallet.</p>
               </div>
               <div className={s.cardFeatured}>
                 <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#7ef7d6', marginBottom: '4px' }}>02</div>
@@ -363,6 +364,7 @@ export default function HomePage() {
                 <p style={{ opacity: 0.82, fontSize: '0.86rem', lineHeight: 1.4, margin: '4px 0 0' }}>
                   Control spend in one tap.
                 </p>
+                <p className={s.desktopOnlyDescDark}>Cap per-transaction spend, toggle international use, or freeze instantly anytime.</p>
               </div>
               <div className={s.cardLight}>
                 <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#376cd5', marginBottom: '4px' }}>03</div>
@@ -370,6 +372,7 @@ export default function HomePage() {
                 <p style={{ color: '#5f6672', fontSize: '0.86rem', lineHeight: 1.4, margin: '4px 0 0' }}>
                   Over-limit charges auto-decline.
                 </p>
+                <p className={s.desktopOnlyDesc}>Any payment above the loaded wallet or limit is rejected automatically.</p>
               </div>
             </div>
           </div>
@@ -456,26 +459,32 @@ export default function HomePage() {
               <div className={s.cardLight}>
                 <strong style={{ fontSize: '0.98rem' }}>UPI Transfers</strong>
                 <p style={{ color: '#5f6672', fontSize: '0.82rem', margin: '4px 0 0' }}>Instant ₹ payouts</p>
+                <p className={s.desktopOnlyDesc}>Send and receive money 24/7 using your personal Lords UPI ID with zero delays.</p>
               </div>
               <div className={s.cardLight}>
                 <strong style={{ fontSize: '0.98rem' }}>Bill Pay</strong>
                 <p style={{ color: '#5f6672', fontSize: '0.82rem', margin: '4px 0 0' }}>Power, net &amp; FASTag</p>
+                <p className={s.desktopOnlyDesc}>Pay electricity, broadband, mobile recharge, and FASTag bills with instant receipts.</p>
               </div>
               <div className={s.cardLight}>
                 <strong style={{ fontSize: '0.98rem' }}>FD Savings</strong>
                 <p style={{ color: '#5f6672', fontSize: '0.82rem', margin: '4px 0 0' }}>Up to <strong>7.50% p.a.</strong></p>
+                <p className={s.desktopOnlyDesc}>Grow emergency and goal-based savings inside separate fixed-deposit buckets.</p>
               </div>
               <div className={s.cardLight}>
                 <strong style={{ fontSize: '0.98rem' }}>Loans</strong>
                 <p style={{ color: '#5f6672', fontSize: '0.82rem', margin: '4px 0 0' }}>Up to <strong>₹5 Lakhs</strong></p>
+                <p className={s.desktopOnlyDesc}>Flexible personal credit lines, Pay Later via UPI, and instant EMI planning.</p>
               </div>
               <div className={s.cardLight}>
                 <strong style={{ fontSize: '0.98rem' }}>Insurance</strong>
                 <p style={{ color: '#5f6672', fontSize: '0.82rem', margin: '4px 0 0' }}>From <strong>₹129</strong></p>
+                <p className={s.desktopOnlyDesc}>Daily risk protection for cyber fraud, accidents, hospital cash, and vehicles.</p>
               </div>
               <div className={s.cardLight}>
                 <strong style={{ fontSize: '0.98rem' }}>24K Gold</strong>
                 <p style={{ color: '#5f6672', fontSize: '0.82rem', margin: '4px 0 0' }}>Start at <strong>₹10</strong></p>
+                <p className={s.desktopOnlyDesc}>Save in vault-stored 24K pure digital gold and sell back to cash anytime.</p>
               </div>
             </div>
           </div>
@@ -495,14 +504,17 @@ export default function HomePage() {
               <div className={s.planCard}>
                 <strong style={{ fontSize: '0.96rem' }}>Isolated Cards</strong>
                 <p style={{ color: '#9ca3af', fontSize: '0.8rem', margin: '4px 0 0' }}>Main bank hidden</p>
+                <p className={s.desktopOnlyDescDark}>Each prepaid, virtual, and disposable card runs on its own separate wallet balance.</p>
               </div>
               <div className={s.planCard}>
                 <strong style={{ fontSize: '0.96rem' }}>Paperless KYC</strong>
                 <p style={{ color: '#9ca3af', fontSize: '0.8rem', margin: '4px 0 0' }}>IDs masked fast</p>
+                <p className={s.desktopOnlyDescDark}>PAN, Aadhaar, and mobile numbers are masked immediately after verification.</p>
               </div>
               <div className={s.planCard}>
                 <strong style={{ fontSize: '0.96rem' }}>Live Ledger</strong>
                 <p style={{ color: '#9ca3af', fontSize: '0.8rem', margin: '4px 0 0' }}>Balanced receipts</p>
+                <p className={s.desktopOnlyDescDark}>Every deposit, card load, bill, insurance, and UPI transfer balances in real time.</p>
               </div>
             </div>
           </div>

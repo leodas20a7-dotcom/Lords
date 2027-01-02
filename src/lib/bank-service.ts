@@ -14,13 +14,16 @@ import type {
   BankSnapshot,
   BankState,
   CardChannels,
+  ClaimStatus,
+  EmiInstallment,
+  InsuranceClaim,
   InsurancePolicy,
   KycState,
   LoanApplication,
   PayoutRail,
 } from './types';
 
-export const LOAN_PRODUCTS: Array<{
+export interface LoanProductDef {
   key: string;
   name: string;
   category: string;
@@ -28,14 +31,77 @@ export const LOAN_PRODUCTS: Array<{
   maxAmountMinor: number;
   ratePct: number;
   defaultTenureMonths: number;
-}> = [
-  { key: 'credit_line', name: 'Personal Credit Line', category: 'Flexible', tagline: 'Interest only on amount used', maxAmountMinor: 50000000, ratePct: 14.5, defaultTenureMonths: 12 },
-  { key: 'pay_later', name: 'Pay Later via UPI', category: 'Instant', tagline: 'Zero-fee short-term limit', maxAmountMinor: 1500000, ratePct: 0, defaultTenureMonths: 1 },
-  { key: 'personal', name: 'Personal Loan', category: 'Unsecured', tagline: 'Fast approval, 3–48 mo EMI', maxAmountMinor: 50000000, ratePct: 13.5, defaultTenureMonths: 24 },
-  { key: 'medical', name: 'Medical Loan', category: 'Emergency', tagline: 'Quick cash for hospital bills', maxAmountMinor: 30000000, ratePct: 12.0, defaultTenureMonths: 18 },
-  { key: 'education', name: 'Education Loan', category: 'Student', tagline: 'Courses, exams & upskilling', maxAmountMinor: 25000000, ratePct: 11.5, defaultTenureMonths: 24 },
-  { key: 'vehicle', name: 'Vehicle Loan', category: 'Auto', tagline: 'Two-wheeler & used car EMIs', maxAmountMinor: 40000000, ratePct: 10.9, defaultTenureMonths: 36 },
+  feePct: number;
+}
+
+export const LOAN_PRODUCTS: LoanProductDef[] = [
+  { key: 'credit_line', name: 'Personal Credit Line', category: 'Flexible', tagline: 'Interest only on amount used', maxAmountMinor: 50000000, ratePct: 14.5, defaultTenureMonths: 12, feePct: 2.0 },
+  { key: 'pay_later', name: 'Pay Later via UPI', category: 'Instant', tagline: 'Zero-fee short-term limit', maxAmountMinor: 1500000, ratePct: 0, defaultTenureMonths: 1, feePct: 0 },
+  { key: 'personal', name: 'Personal Loan', category: 'Unsecured', tagline: 'Fast approval, 3–48 mo EMI', maxAmountMinor: 50000000, ratePct: 13.5, defaultTenureMonths: 24, feePct: 2.0 },
+  { key: 'medical', name: 'Medical Loan', category: 'Emergency', tagline: 'Quick cash for hospital bills', maxAmountMinor: 30000000, ratePct: 12.0, defaultTenureMonths: 18, feePct: 1.5 },
+  { key: 'education', name: 'Education Loan', category: 'Student', tagline: 'Courses, exams & upskilling', maxAmountMinor: 25000000, ratePct: 11.5, defaultTenureMonths: 24, feePct: 1.0 },
+  { key: 'vehicle', name: 'Vehicle Loan', category: 'Auto', tagline: 'Two-wheeler & used car EMIs', maxAmountMinor: 40000000, ratePct: 10.9, defaultTenureMonths: 36, feePct: 1.5 },
 ];
+
+export function checkLoanEligibility(input: {
+  monthlyIncomeMinor: number;
+  employmentType: 'salaried' | 'self_employed';
+  existingEmiMinor: number;
+}): { eligible: boolean; maxLimitMinor: number; reason: string } {
+  if (input.monthlyIncomeMinor < 1500000) {
+    return {
+      eligible: false,
+      maxLimitMinor: 1500000,
+      reason: 'Minimum ₹15,000/month recommended for full credit line. Pay Later (₹15,000) available.',
+    };
+  }
+  const foirPct = input.employmentType === 'salaried' ? 0.5 : 0.4;
+  const disposable = Math.max(0, Math.round(input.monthlyIncomeMinor * foirPct - input.existingEmiMinor));
+  if (disposable <= 200000) {
+    return {
+      eligible: false,
+      maxLimitMinor: 1500000,
+      reason: 'Existing EMIs are high relative to income. Pay Later limit shown.',
+    };
+  }
+  const rawMax = Math.min(50000000, Math.round((disposable * 20) / 500000) * 500000);
+  return {
+    eligible: true,
+    maxLimitMinor: Math.max(2500000, rawMax),
+    reason: `Pre-approved based on ${input.employmentType === 'salaried' ? 'salaried' : 'self-employed'} FOIR assessment.`,
+  };
+}
+
+function buildEmiSchedule(
+  principalMinor: number,
+  annualRatePct: number,
+  tenureMonths: number,
+  repaymentDay: number
+): EmiInstallment[] {
+  const emiMinor = calculateMonthlyEmi(principalMinor, annualRatePct, tenureMonths);
+  const monthlyRate = annualRatePct / 12 / 100;
+  let remaining = principalMinor;
+  const schedule: EmiInstallment[] = [];
+  const start = new Date();
+
+  for (let i = 1; i <= tenureMonths; i += 1) {
+    const due = new Date(start.getFullYear(), start.getMonth() + i, repaymentDay);
+    const interestMinor = annualRatePct > 0 ? Math.round(remaining * monthlyRate) : 0;
+    const isLast = i === tenureMonths;
+    const principalPart = isLast ? remaining : Math.min(remaining, Math.max(0, emiMinor - interestMinor));
+    const installmentAmt = isLast ? principalPart + interestMinor : emiMinor;
+    remaining = Math.max(0, remaining - principalPart);
+    schedule.push({
+      installmentNo: i,
+      dueDate: due.toISOString(),
+      amountMinor: installmentAmt,
+      principalMinor: principalPart,
+      interestMinor,
+      status: 'pending',
+    });
+  }
+  return schedule;
+}
 
 export function calculateMonthlyEmi(principalMinor: number, annualRatePct: number, tenureMonths: number): number {
   if (tenureMonths <= 0 || principalMinor <= 0) return 0;
@@ -47,20 +113,94 @@ export function calculateMonthlyEmi(principalMinor: number, annualRatePct: numbe
 
 export const GOLD_RATE_PER_GRAM_MINOR = 785000; // ₹7,850.00 / gram (indicative 24K rate)
 
-export const INSURANCE_PLANS: Array<{
+export interface InsurancePlanDef {
   key: string;
   name: string;
   category: string;
   tagline: string;
-  premiumMinor: number;
+  premiumMinor: number; // base premium before 18% GST
   coverMinor: number;
-}> = [
-  { key: 'fraud', name: 'Digital Fraud Cover', category: 'Cyber Safety', tagline: 'Scam & phishing protection', premiumMinor: 14900, coverMinor: 10000000 },
-  { key: 'accident', name: 'Personal Accident', category: 'Daily Cover', tagline: '24/7 accidental protection', premiumMinor: 12900, coverMinor: 50000000 },
-  { key: 'hospicash', name: 'Hospital Daily Cash', category: 'Health', tagline: 'Daily payout during stays', premiumMinor: 14900, coverMinor: 3000000 },
-  { key: 'vector', name: 'Vector-Borne Cover', category: 'Seasonal', tagline: 'Dengue & malaria cover', premiumMinor: 12900, coverMinor: 2000000 },
-  { key: 'super_topup', name: 'Super Top-Up Health', category: 'Health', tagline: 'Extra cover beyond base plan', premiumMinor: 71400, coverMinor: 100000000 },
-  { key: 'vehicle', name: 'Vehicle Care', category: 'Motor', tagline: 'Bike & car damage cover', premiumMinor: 79900, coverMinor: 25000000 },
+  tenure: string;
+  waitingPeriod: string;
+  covered: string[];
+  excluded: string[];
+  requiresVehicleNo?: boolean;
+}
+
+export const INSURANCE_PLANS: InsurancePlanDef[] = [
+  {
+    key: 'fraud',
+    name: 'Digital Fraud Cover',
+    category: 'Cyber Safety',
+    tagline: 'Scam & phishing protection',
+    premiumMinor: 14900,
+    coverMinor: 10000000,
+    tenure: '1 Year',
+    waitingPeriod: 'Zero waiting period',
+    covered: ['Unauthorized UPI / card transactions', 'Phishing & SIM-swap financial loss', '24/7 digital claim support'],
+    excluded: ['Voluntarily shared OTP / PIN', 'Crypto or unregistered wallet loss'],
+  },
+  {
+    key: 'accident',
+    name: 'Personal Accident',
+    category: 'Daily Cover',
+    tagline: '24/7 accidental protection',
+    premiumMinor: 12900,
+    coverMinor: 50000000,
+    tenure: '1 Year',
+    waitingPeriod: 'Zero waiting period',
+    covered: ['Accidental death benefit', 'Permanent total or partial disability', 'Emergency ambulance allowance'],
+    excluded: ['Self-inflicted injury', 'Incidents under influence of alcohol'],
+  },
+  {
+    key: 'hospicash',
+    name: 'Hospital Daily Cash',
+    category: 'Health',
+    tagline: 'Daily payout during stays',
+    premiumMinor: 14900,
+    coverMinor: 3000000,
+    tenure: '1 Year',
+    waitingPeriod: '30 days (accidents day 1)',
+    covered: ['₹1,000/day normal ward cash payout', '₹2,000/day ICU cash payout', 'Up to 30 hospitalized days/year'],
+    excluded: ['Day-care under 24 hours', 'Pre-existing conditions (1st year)'],
+  },
+  {
+    key: 'vector',
+    name: 'Vector-Borne Cover',
+    category: 'Seasonal',
+    tagline: 'Dengue & malaria cover',
+    premiumMinor: 12900,
+    coverMinor: 2000000,
+    tenure: '1 Year',
+    waitingPeriod: '15 days initial wait',
+    covered: ['Dengue, malaria & chikungunya', 'Diagnostic & lab test reimbursement', 'Fixed lump-sum hospitalization aid'],
+    excluded: ['Non-vector seasonal flu', 'Unverified clinic reports'],
+  },
+  {
+    key: 'super_topup',
+    name: 'Super Top-Up Health',
+    category: 'Health',
+    tagline: 'Extra cover beyond base plan',
+    premiumMinor: 71400,
+    coverMinor: 100000000,
+    tenure: '1 Year',
+    waitingPeriod: '30 days initial wait',
+    covered: ['Covers bills above ₹2L deductible', 'Cashless network hospital support', 'Pre & post hospitalization expenses'],
+    excluded: ['Cosmetic or dental procedures', 'Expenses below base deductible'],
+  },
+  {
+    key: 'vehicle',
+    name: 'Vehicle Care',
+    category: 'Motor',
+    tagline: 'Bike & car damage cover',
+    premiumMinor: 79900,
+    coverMinor: 25000000,
+    tenure: '1 Year',
+    waitingPeriod: 'Zero waiting period',
+    covered: ['Third-party liability cover', 'Own-damage, fire & theft cover', 'Roadside towing & garage assistance'],
+    excluded: ['Driving without valid license', 'Normal wear & tear / servicing'],
+    requiresVehicleNo: true,
+  },
 ];
 
 function randomDigits(len: number): string {
@@ -139,6 +279,7 @@ export function createEmptyState(session: AuthSession): BankState {
       { id: 'sys_biller_inr', userId: 'system', currency: 'INR', type: 'system', label: 'BBPS Biller Pool' },
       { id: 'sys_vendor_inr', userId: 'system', currency: 'INR', type: 'system', label: 'Vendor Payout Clearing' },
       { id: 'sys_insurance_inr', userId: 'system', currency: 'INR', type: 'system', label: 'Insurance Partner Pool' },
+      { id: 'sys_loan_inr', userId: 'system', currency: 'INR', type: 'system', label: 'Lending Partner Pool' },
     ],
     cards: [
       {
@@ -228,8 +369,16 @@ async function loadOrInit(): Promise<{ session: AuthSession; state: BankState }>
       state.accounts.push({ id: 'sys_insurance_inr', userId: 'system', currency: 'INR', type: 'system', label: 'Insurance Partner Pool' });
       dirty = true;
     }
+    if (!state.accounts.some((a) => a.id === 'sys_loan_inr')) {
+      state.accounts.push({ id: 'sys_loan_inr', userId: 'system', currency: 'INR', type: 'system', label: 'Lending Partner Pool' });
+      dirty = true;
+    }
     if (!state.policies) {
       state.policies = [];
+      dirty = true;
+    }
+    if (!state.claims) {
+      state.claims = [];
       dirty = true;
     }
     if (typeof state.goldGrams !== 'number') {
@@ -269,6 +418,7 @@ export async function getSnapshot(): Promise<BankSnapshot> {
   const goldBalanceMinor = computeAccountBalance(state, 'acc_gold_vault');
   const goldGrams = state.goldGrams ?? 0;
   const policies = state.policies ?? [];
+  const claims = state.claims ?? [];
   const loans = state.loans ?? [];
 
   const transactions = state.ledger_transactions.map((tx) => ({
@@ -290,6 +440,7 @@ export async function getSnapshot(): Promise<BankSnapshot> {
     goldGrams,
     goldRatePerGramMinor: GOLD_RATE_PER_GRAM_MINOR,
     policies,
+    claims,
     loans,
     cards,
     goals,
@@ -675,37 +826,113 @@ export async function fundGoal(goalId: string, amountMinor: number, direction: '
   await localStorageAdapter.save(session.userId, state);
 }
 
-export async function buyInsurance(planKey: string): Promise<InsurancePolicy> {
+export async function buyInsurance(
+  planKey: string,
+  details?: { nomineeName?: string; nomineeRelation?: string; vehicleNo?: string }
+): Promise<InsurancePolicy> {
   const { session, state } = await loadOrInit();
   const plan = INSURANCE_PLANS.find((p) => p.key === planKey);
   if (!plan) throw new Error('Insurance plan not found.');
+  const basePremiumMinor = plan.premiumMinor;
+  const gstMinor = Math.round(basePremiumMinor * 0.18);
+  const totalMinor = basePremiumMinor + gstMinor;
   const available = computeAccountBalance(state, 'acc_main_inr');
-  if (available < plan.premiumMinor) {
-    throw new Error(`Insufficient balance (${formatINR(available)}). Add funds first.`);
+  if (available < totalMinor) {
+    throw new Error(`Insufficient balance (${formatINR(available)}). Need ${formatINR(totalMinor)} incl. 18% GST.`);
   }
   postTransaction(state, {
     idempotencyKey: makeId('idem'),
     type: 'insurance_purchase',
-    description: `Insurance · ${plan.name}`,
+    description: `Insurance · ${plan.name} (incl. GST)`,
     entries: [
-      { accountId: 'acc_main_inr', currency: 'INR', direction: 'debit', amountMinor: plan.premiumMinor },
-      { accountId: 'sys_insurance_inr', currency: 'INR', direction: 'credit', amountMinor: plan.premiumMinor },
+      { accountId: 'acc_main_inr', currency: 'INR', direction: 'debit', amountMinor: totalMinor },
+      { accountId: 'sys_insurance_inr', currency: 'INR', direction: 'credit', amountMinor: totalMinor },
     ],
   });
+  const now = new Date();
+  const validTillDate = new Date(now);
+  validTillDate.setFullYear(validTillDate.getFullYear() + 1);
   const policy: InsurancePolicy = {
     id: makeId('pol'),
     planKey: plan.key,
     name: plan.name,
     category: plan.category,
-    premiumMinor: plan.premiumMinor,
+    premiumMinor: totalMinor,
+    basePremiumMinor,
+    gstMinor,
     coverMinor: plan.coverMinor,
-    purchasedAt: new Date().toISOString(),
+    policyNumber: `LRD-POL-${randomDigits(6)}`,
+    nomineeName: details?.nomineeName?.trim() || 'Family Nominee',
+    nomineeRelation: details?.nomineeRelation?.trim() || 'Spouse / Parent',
+    vehicleNo: details?.vehicleNo?.trim().toUpperCase() || undefined,
+    validFrom: now.toISOString(),
+    validTill: validTillDate.toISOString(),
+    purchasedAt: now.toISOString(),
     status: 'active',
   };
   state.policies = [policy, ...(state.policies ?? [])];
-  appendAuditLog(state, session.userId, 'INSURANCE_PURCHASED', { planKey, premiumMinor: plan.premiumMinor });
+  appendAuditLog(state, session.userId, 'INSURANCE_PURCHASED', {
+    planKey,
+    policyNumber: policy.policyNumber,
+    totalMinor,
+  });
   await localStorageAdapter.save(session.userId, state);
   return policy;
+}
+
+export async function submitInsuranceClaim(input: {
+  policyId: string;
+  reason: string;
+  amountMinor: number;
+  note?: string;
+}): Promise<InsuranceClaim> {
+  const { session, state } = await loadOrInit();
+  const policy = (state.policies ?? []).find((p) => p.id === input.policyId);
+  if (!policy) throw new Error('Policy not found.');
+  if (!input.reason.trim()) throw new Error('Please enter a claim reason.');
+  if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) {
+    throw new Error('Enter a valid claim amount.');
+  }
+  if (input.amountMinor > policy.coverMinor) {
+    throw new Error(`Claim cannot exceed cover limit (${formatINR(policy.coverMinor)}).`);
+  }
+  const claim: InsuranceClaim = {
+    id: makeId('clm'),
+    policyId: policy.id,
+    policyNumber: policy.policyNumber || `LRD-POL-${policy.id.slice(-6).toUpperCase()}`,
+    policyName: policy.name,
+    reason: input.reason.trim(),
+    amountMinor: input.amountMinor,
+    note: input.note?.trim() || undefined,
+    status: 'submitted',
+    createdAt: new Date().toISOString(),
+  };
+  state.claims = [claim, ...(state.claims ?? [])];
+  appendAuditLog(state, session.userId, 'INSURANCE_CLAIM_SUBMITTED', {
+    claimId: claim.id,
+    policyNumber: claim.policyNumber,
+    amountMinor: claim.amountMinor,
+  });
+  await localStorageAdapter.save(session.userId, state);
+  return claim;
+}
+
+export async function advanceClaimStatus(claimId: string): Promise<ClaimStatus> {
+  const { session, state } = await loadOrInit();
+  const claim = (state.claims ?? []).find((c) => c.id === claimId);
+  if (!claim) throw new Error('Claim not found.');
+  const nextMap: Record<ClaimStatus, ClaimStatus> = {
+    submitted: 'under_review',
+    under_review: 'approved',
+    approved: 'approved',
+  };
+  claim.status = nextMap[claim.status];
+  appendAuditLog(state, session.userId, 'INSURANCE_CLAIM_UPDATED', {
+    claimId: claim.id,
+    status: claim.status,
+  });
+  await localStorageAdapter.save(session.userId, state);
+  return claim.status;
 }
 
 export async function buyDigitalGold(amountMinor: number): Promise<void> {
@@ -760,6 +987,9 @@ export async function applyLoanDemo(input: {
   productKey: string;
   amountMinor: number;
   tenureMonths: number;
+  repaymentDay?: number;
+  mandateAccepted?: boolean;
+  disburseToMain?: boolean;
 }): Promise<LoanApplication> {
   const { session, state } = await loadOrInit();
   const product = LOAN_PRODUCTS.find((p) => p.key === input.productKey);
@@ -767,26 +997,127 @@ export async function applyLoanDemo(input: {
   if (input.amountMinor <= 0 || input.amountMinor > product.maxAmountMinor) {
     throw new Error(`Enter an amount up to ${formatINR(product.maxAmountMinor)}.`);
   }
-  const emi = calculateMonthlyEmi(input.amountMinor, product.ratePct, input.tenureMonths);
+  const repaymentDay = input.repaymentDay ?? 5;
+  const emiSchedule = buildEmiSchedule(input.amountMinor, product.ratePct, input.tenureMonths, repaymentDay);
+  const emi = emiSchedule[0]?.amountMinor ?? calculateMonthlyEmi(input.amountMinor, product.ratePct, input.tenureMonths);
+  const totalPayableMinor = emiSchedule.reduce((acc, row) => acc + row.amountMinor, 0);
+  const totalInterestMinor = Math.max(0, totalPayableMinor - input.amountMinor);
+  const processingFeeMinor = Math.round(input.amountMinor * (product.feePct / 100));
+  const netDisbursedMinor = Math.max(0, input.amountMinor - processingFeeMinor);
+  const aprPct = Number((product.ratePct + product.feePct / Math.max(1, input.tenureMonths / 12)).toFixed(2));
+  const loanNumber = `LRD-LN-${randomDigits(6)}`;
+
+  if (input.disburseToMain && netDisbursedMinor > 0) {
+    postTransaction(state, {
+      idempotencyKey: makeId('idem'),
+      type: 'loan_disbursement',
+      description: `Loan Disbursed · ${product.name}`,
+      entries: [
+        { accountId: 'sys_loan_inr', currency: 'INR', direction: 'debit', amountMinor: netDisbursedMinor },
+        { accountId: 'acc_main_inr', currency: 'INR', direction: 'credit', amountMinor: netDisbursedMinor },
+      ],
+      metadata: { loanNumber, processingFeeMinor },
+    });
+  }
+
   const app: LoanApplication = {
     id: makeId('loan'),
+    loanNumber,
     productKey: product.key,
     name: product.name,
     amountMinor: input.amountMinor,
     tenureMonths: input.tenureMonths,
     ratePct: product.ratePct,
+    aprPct,
+    processingFeeMinor,
+    netDisbursedMinor,
+    totalInterestMinor,
+    totalPayableMinor,
     monthlyEmiMinor: emi,
-    status: 'approved_demo',
+    repaymentDay,
+    mandateAccepted: Boolean(input.mandateAccepted),
+    disbursedToMain: Boolean(input.disburseToMain),
+    emiSchedule,
+    status: input.disburseToMain ? 'active' : 'approved_demo',
     createdAt: new Date().toISOString(),
   };
   state.loans = [app, ...(state.loans ?? [])];
-  appendAuditLog(state, session.userId, 'LOAN_APPLIED_DEMO', {
+  appendAuditLog(state, session.userId, 'LOAN_ACTIVATED_DEMO', {
+    loanNumber,
     productKey: product.key,
     amountMinor: input.amountMinor,
-    tenureMonths: input.tenureMonths,
+    netDisbursedMinor,
+    disbursedToMain: Boolean(input.disburseToMain),
   });
   await localStorageAdapter.save(session.userId, state);
   return app;
+}
+
+export async function payNextEmi(loanId: string): Promise<{ paidNo: number; closed: boolean; amountMinor: number }> {
+  const { session, state } = await loadOrInit();
+  const loan = (state.loans ?? []).find((l) => l.id === loanId);
+  if (!loan) throw new Error('Loan not found.');
+  const schedule = loan.emiSchedule ?? [];
+  const next = schedule.find((r) => r.status === 'pending');
+  if (!next) throw new Error('All EMIs are already paid.');
+  const available = computeAccountBalance(state, 'acc_main_inr');
+  if (available < next.amountMinor) {
+    throw new Error(`Insufficient balance (${formatINR(available)}). Need ${formatINR(next.amountMinor)} for EMI #${next.installmentNo}.`);
+  }
+  postTransaction(state, {
+    idempotencyKey: makeId('idem'),
+    type: 'loan_emi',
+    description: `EMI #${next.installmentNo} · ${loan.name}`,
+    entries: [
+      { accountId: 'acc_main_inr', currency: 'INR', direction: 'debit', amountMinor: next.amountMinor },
+      { accountId: 'sys_loan_inr', currency: 'INR', direction: 'credit', amountMinor: next.amountMinor },
+    ],
+    metadata: { loanId, loanNumber: loan.loanNumber, installmentNo: next.installmentNo },
+  });
+  next.status = 'paid';
+  next.paidAt = new Date().toISOString();
+  const allPaid = schedule.every((r) => r.status === 'paid');
+  loan.status = allPaid ? 'closed' : 'active';
+  appendAuditLog(state, session.userId, 'LOAN_EMI_PAID', {
+    loanId,
+    installmentNo: next.installmentNo,
+    amountMinor: next.amountMinor,
+    closed: allPaid,
+  });
+  await localStorageAdapter.save(session.userId, state);
+  return { paidNo: next.installmentNo, closed: allPaid, amountMinor: next.amountMinor };
+}
+
+export async function forecloseLoan(loanId: string): Promise<number> {
+  const { session, state } = await loadOrInit();
+  const loan = (state.loans ?? []).find((l) => l.id === loanId);
+  if (!loan) throw new Error('Loan not found.');
+  const schedule = loan.emiSchedule ?? [];
+  const pendingRows = schedule.filter((r) => r.status === 'pending');
+  if (pendingRows.length === 0) throw new Error('Loan is already closed.');
+  const remainingPrincipal = pendingRows.reduce((acc, r) => acc + r.principalMinor, 0);
+  const available = computeAccountBalance(state, 'acc_main_inr');
+  if (available < remainingPrincipal) {
+    throw new Error(`Insufficient balance (${formatINR(available)}). Need ${formatINR(remainingPrincipal)} to foreclose.`);
+  }
+  postTransaction(state, {
+    idempotencyKey: makeId('idem'),
+    type: 'loan_foreclosure',
+    description: `Foreclosed · ${loan.name}`,
+    entries: [
+      { accountId: 'acc_main_inr', currency: 'INR', direction: 'debit', amountMinor: remainingPrincipal },
+      { accountId: 'sys_loan_inr', currency: 'INR', direction: 'credit', amountMinor: remainingPrincipal },
+    ],
+  });
+  const now = new Date().toISOString();
+  pendingRows.forEach((r) => {
+    r.status = 'paid';
+    r.paidAt = now;
+  });
+  loan.status = 'closed';
+  appendAuditLog(state, session.userId, 'LOAN_FORECLOSED', { loanId, remainingPrincipal });
+  await localStorageAdapter.save(session.userId, state);
+  return remainingPrincipal;
 }
 
 export async function resetDatabase(): Promise<BankSnapshot> {

@@ -6,27 +6,34 @@ import { getSession, logOut } from '@/lib/auth';
 import {
   INSURANCE_PLANS,
   LOAN_PRODUCTS,
+  advanceClaimStatus,
   applyLoanDemo,
   buyDigitalGold,
   buyInsurance,
   calculateMonthlyEmi,
+  checkLoanEligibility,
   checkoutWithCard,
   depositFunds,
   exportDatabaseJSON,
+  forecloseLoan,
   formatINR,
   fundGoal,
   getSnapshot,
   loadCard,
   payBill,
+  payNextEmi,
   resetDatabase,
   sellDigitalGold,
   sendUpi,
+  submitInsuranceClaim,
   toggleCardChannel,
   toggleCardFreeze,
   unloadCard,
   updateCardLimits,
+  type InsurancePlanDef,
+  type LoanProductDef,
 } from '@/lib/bank-service';
-import type { BankSnapshot, TransactionView } from '@/lib/types';
+import type { BankSnapshot, InsurancePolicy, LoanApplication, TransactionView } from '@/lib/types';
 import * as s from '@/styles/dashboard.css';
 
 type TabKey = 'overview' | 'cards' | 'upi' | 'insurance' | 'loans' | 'ledger';
@@ -72,6 +79,33 @@ export default function DashboardPage() {
   const [emiRate, setEmiRate] = useState(13.5);
   const [emiMonths, setEmiMonths] = useState(12);
 
+  // Insurance Workflow State
+  const [insFilter, setInsFilter] = useState<string>('All');
+  const [selectedPlan, setSelectedPlan] = useState<InsurancePlanDef | null>(null);
+  const [insStep, setInsStep] = useState<1 | 2 | 3>(1);
+  const [nomineeName, setNomineeName] = useState('');
+  const [nomineeRelation, setNomineeRelation] = useState('Spouse');
+  const [vehicleNo, setVehicleNo] = useState('');
+  const [certPolicy, setCertPolicy] = useState<InsurancePolicy | null>(null);
+  const [claimPolicy, setClaimPolicy] = useState<InsurancePolicy | null>(null);
+  const [claimReason, setClaimReason] = useState('');
+  const [claimAmt, setClaimAmt] = useState('');
+  const [claimNote, setClaimNote] = useState('');
+
+  // Loans Workflow State
+  const [eligIncome, setEligIncome] = useState(45000);
+  const [eligType, setEligType] = useState<'salaried' | 'self_employed'>('salaried');
+  const [eligExistingEmi, setEligExistingEmi] = useState(0);
+  const [eligResult, setEligResult] = useState<{ eligible: boolean; maxLimitMinor: number; reason: string } | null>(null);
+  const [selectedLoanProd, setSelectedLoanProd] = useState<LoanProductDef | null>(null);
+  const [loanStep, setLoanStep] = useState<1 | 2>(1);
+  const [loanReqAmt, setLoanReqAmt] = useState(50000);
+  const [loanReqTenure, setLoanReqTenure] = useState(12);
+  const [loanRepayDay, setLoanRepayDay] = useState(5);
+  const [loanDisburse, setLoanDisburse] = useState(true);
+  const [loanConsent, setLoanConsent] = useState(false);
+  const [scheduleLoan, setScheduleLoan] = useState<LoanApplication | null>(null);
+
   const notify = useCallback((msg: string, err = false) => {
     setToast({ msg, err });
     setTimeout(() => setToast(null), 4000);
@@ -94,6 +128,11 @@ export default function DashboardPage() {
       if (e.key === 'Escape') {
         setSelectedTx(null);
         setAddMoneyOpen(false);
+        setSelectedPlan(null);
+        setCertPolicy(null);
+        setClaimPolicy(null);
+        setSelectedLoanProd(null);
+        setScheduleLoan(null);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -493,58 +532,192 @@ export default function DashboardPage() {
             </section>
           )}
 
-          {/* INSURANCE (DAILY RISK MICRO-COVER) */}
-          {tab === 'insurance' && (
-            <section>
-              <div className={s.panelHead}>
-                <div>
-                  <h1 className={s.h1}>Daily Risk Insurance</h1>
-                  <p className={s.muted}>Simple, low-cost cover for everyday protection. Indicative demo plans.</p>
+          {/* INSURANCE (COMPLETE WORKFLOW) */}
+          {tab === 'insurance' && (() => {
+            const categories = ['All', 'Cyber Safety', 'Daily Cover', 'Health', 'Seasonal', 'Motor'];
+            const visiblePlans = insFilter === 'All'
+              ? INSURANCE_PLANS
+              : INSURANCE_PLANS.filter((p) => p.category === insFilter);
+
+            return (
+              <section>
+                <div className={s.panelHead}>
+                  <div>
+                    <h1 className={s.h1}>Daily Risk Insurance</h1>
+                    <p className={s.muted}>Compare coverage, add a nominee, get your policy certificate, and track claims.</p>
+                  </div>
+                  <span className={s.pillInfo}>{snapshot.policies.length} active</span>
                 </div>
-                <span className={s.pillInfo}>{snapshot.policies.length} active</span>
-              </div>
 
-              <div className={s.grid2} style={{ marginBottom: '20px' }}>
-                {INSURANCE_PLANS.map((plan) => {
-                  const isActive = snapshot.policies.some((p) => p.planKey === plan.key);
-                  return (
-                    <div key={plan.key} className={s.surfaceCard} style={{ marginBottom: 0 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                        <span className={s.pillInfo}>{plan.category}</span>
-                        {isActive && <span className={s.pillOk}>Active</span>}
-                      </div>
-                      <h2 className={s.h2} style={{ marginBottom: '2px' }}>{plan.name}</h2>
-                      <p className={s.muted} style={{ fontSize: '0.86rem', marginBottom: '12px' }}>{plan.tagline}</p>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px' }}>
-                        <div>
-                          <div style={{ fontSize: '1.35rem', fontWeight: 700 }}>{formatINR(plan.premiumMinor)}</div>
-                          <div className={s.muted} style={{ fontSize: '0.76rem' }}>Cover up to {formatINR(plan.coverMinor)}</div>
+                {/* Category Filter Chips */}
+                <div className={s.group} style={{ marginBottom: '16px', flexWrap: 'wrap' }}>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={insFilter === cat ? `${s.btnPrimary} ${s.btnSm}` : `${s.btn} ${s.btnSm}`}
+                      onClick={() => setInsFilter(cat)}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Plan Cards */}
+                <div className={s.grid2} style={{ marginBottom: '22px' }}>
+                  {visiblePlans.map((plan) => {
+                    const activePolicy = snapshot.policies.find((p) => p.planKey === plan.key);
+                    return (
+                      <div key={plan.key} className={s.surfaceCard} style={{ marginBottom: 0 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                          <span className={s.pillInfo}>{plan.category}</span>
+                          {activePolicy ? <span className={s.pillOk}>Active</span> : <span className={s.muted} style={{ fontSize: '0.75rem' }}>{plan.tenure}</span>}
                         </div>
-                        <button
-                          type="button"
-                          className={isActive ? `${s.btn} ${s.btnSm}` : `${s.btnPrimary} ${s.btnSm}`}
-                          disabled={isActive}
-                          onClick={async () => {
-                            try {
-                              await buyInsurance(plan.key);
-                              notify(`Activated ${plan.name} (${formatINR(plan.premiumMinor)}).`);
-                              await refresh();
-                            } catch (err) {
-                              notify((err as Error).message, true);
-                            }
-                          }}
-                        >
-                          {isActive ? 'Protected ✓' : 'Activate'}
-                        </button>
+                        <h2 className={s.h2} style={{ marginBottom: '2px' }}>{plan.name}</h2>
+                        <p className={s.muted} style={{ fontSize: '0.86rem', marginBottom: '12px' }}>{plan.tagline}</p>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px', flexWrap: 'wrap' }}>
+                          <div>
+                            <div style={{ fontSize: '1.3rem', fontWeight: 700 }}>
+                              {formatINR(plan.premiumMinor)}{' '}
+                              <span className={s.muted} style={{ fontSize: '0.74rem', fontWeight: 500 }}>+ GST</span>
+                            </div>
+                            <div className={s.muted} style={{ fontSize: '0.76rem' }}>Cover up to {formatINR(plan.coverMinor)}</div>
+                          </div>
+                          {activePolicy ? (
+                            <button
+                              type="button"
+                              className={`${s.btn} ${s.btnSm}`}
+                              onClick={() => setCertPolicy(activePolicy)}
+                            >
+                              View Certificate
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className={`${s.btnPrimary} ${s.btnSm}`}
+                              onClick={() => {
+                                setSelectedPlan(plan);
+                                setInsStep(1);
+                                setNomineeName('');
+                                setNomineeRelation('Spouse');
+                                setVehicleNo('');
+                              }}
+                            >
+                              Details &amp; Buy
+                            </button>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
+                    );
+                  })}
+                </div>
 
-          {/* LOANS & CREDIT */}
+                {/* My Active Policies */}
+                {snapshot.policies.length > 0 && (
+                  <div className={s.surfaceCard} style={{ marginBottom: '20px' }}>
+                    <h2 className={s.h2} style={{ marginBottom: '12px' }}>My Active Policies</h2>
+                    <div className={s.tableWrap}>
+                      <table className={s.table}>
+                        <thead>
+                          <tr>
+                            <th className={s.th}>Policy No.</th>
+                            <th className={s.th}>Plan</th>
+                            <th className={s.th}>Nominee</th>
+                            <th className={s.th}>Paid (incl. GST)</th>
+                            <th className={s.th}>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {snapshot.policies.map((pol) => (
+                            <tr key={pol.id}>
+                              <td className={s.td}><strong>{pol.policyNumber || `LRD-POL-${pol.id.slice(-6).toUpperCase()}`}</strong></td>
+                              <td className={s.td}>{pol.name}</td>
+                              <td className={s.td}>{pol.nomineeName || '—'}</td>
+                              <td className={s.td}>{formatINR(pol.premiumMinor)}</td>
+                              <td className={s.td}>
+                                <div className={s.group}>
+                                  <button type="button" className={`${s.btn} ${s.btnSm}`} onClick={() => setCertPolicy(pol)}>Certificate</button>
+                                  <button
+                                    type="button"
+                                    className={`${s.btnPrimary} ${s.btnSm}`}
+                                    onClick={() => {
+                                      setClaimPolicy(pol);
+                                      setClaimReason('');
+                                      setClaimAmt('');
+                                      setClaimNote('');
+                                    }}
+                                  >
+                                    File Claim
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* Claim Tracker */}
+                {snapshot.claims.length > 0 && (
+                  <div className={s.surfaceCard}>
+                    <h2 className={s.h2} style={{ marginBottom: '12px' }}>Claim Tracker</h2>
+                    <div className={s.tableWrap}>
+                      <table className={s.table}>
+                        <thead>
+                          <tr>
+                            <th className={s.th}>Policy</th>
+                            <th className={s.th}>Reason</th>
+                            <th className={s.th}>Amount</th>
+                            <th className={s.th}>Status</th>
+                            <th className={s.th}>Demo Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {snapshot.claims.map((clm) => (
+                            <tr key={clm.id}>
+                              <td className={s.td}><strong>{clm.policyName}</strong><div className={s.muted} style={{ fontSize: '0.72rem' }}>{clm.policyNumber}</div></td>
+                              <td className={s.td}>{clm.reason}</td>
+                              <td className={s.td}>{formatINR(clm.amountMinor)}</td>
+                              <td className={s.td}>
+                                <span className={clm.status === 'approved' ? s.pillOk : s.pillInfo}>
+                                  {clm.status === 'submitted' ? 'Submitted' : clm.status === 'under_review' ? 'Under Review' : 'Approved ✓'}
+                                </span>
+                              </td>
+                              <td className={s.td}>
+                                {clm.status !== 'approved' ? (
+                                  <button
+                                    type="button"
+                                    className={`${s.btn} ${s.btnSm}`}
+                                    onClick={async () => {
+                                      try {
+                                        const next = await advanceClaimStatus(clm.id);
+                                        notify(`Claim moved to ${next.replace('_', ' ')}.`);
+                                        await refresh();
+                                      } catch (err) {
+                                        notify((err as Error).message, true);
+                                      }
+                                    }}
+                                  >
+                                    Advance &rarr;
+                                  </button>
+                                ) : (
+                                  <span className={s.muted} style={{ fontSize: '0.78rem' }}>Closed</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </section>
+            );
+          })()}
+
+          {/* LOANS & CREDIT (COMPLETE WORKFLOW) */}
           {tab === 'loans' && (() => {
             const emiMinor = calculateMonthlyEmi(emiAmt * 100, emiRate, emiMonths);
             const totalPayableMinor = emiMinor * emiMonths;
@@ -554,28 +727,191 @@ export default function DashboardPage() {
                 <div className={s.panelHead}>
                   <div>
                     <h1 className={s.h1}>Loans &amp; Credit</h1>
-                    <p className={s.muted}>Personal credit lines, Pay Later via UPI, and instant EMI planning. Indicative demo offers.</p>
+                    <p className={s.muted}>Check eligibility, review Key Fact Statement (KFS), disburse, and track EMIs.</p>
                   </div>
                   <span className={s.pillOk}>Score: 748 / 900</span>
                 </div>
 
-                {/* Top Summary Highlights */}
-                <div className={s.grid2} style={{ marginBottom: '20px' }}>
-                  <div className={s.surfaceCard} style={{ background: 'linear-gradient(135deg, #0b1220 0%, #142847 100%)', color: '#fff', borderColor: '#0b1220', marginBottom: 0 }}>
-                    <div style={{ fontSize: '0.8rem', opacity: 0.78 }}>Pre-approved Credit Line</div>
-                    <div className={s.walletBalance} style={{ color: '#fff', margin: '6px 0' }}>Up to ₹5,00,000</div>
-                    <div style={{ fontSize: '0.82rem', opacity: 0.82 }}>Pay interest only on the amount you withdraw.</div>
+                {/* Step 1: Eligibility Checker */}
+                <div className={s.surfaceCard} style={{ background: 'linear-gradient(135deg, #0b1220 0%, #142847 100%)', color: '#fff', borderColor: '#0b1220', marginBottom: '20px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+                    <div>
+                      <div style={{ fontSize: '0.74rem', opacity: 0.72, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Step 1 · Quick Assessment</div>
+                      <h2 className={s.h2} style={{ color: '#fff', margin: '2px 0 0' }}>Check Your Pre-Approved Limit</h2>
+                    </div>
+                    {eligResult && (
+                      <span className={eligResult.eligible ? s.pillOk : s.pillInfo}>
+                        Up to {formatINR(eligResult.maxLimitMinor)}
+                      </span>
+                    )}
                   </div>
-                  <div className={s.surfaceCard} style={{ background: 'linear-gradient(135deg, #eef6ff 0%, #ffffff 70%)', borderColor: '#bfdbfe', marginBottom: 0 }}>
-                    <div style={{ fontSize: '0.8rem', color: '#1d4ed8', fontWeight: 600 }}>Pay Later via UPI</div>
-                    <div className={s.walletBalance} style={{ margin: '6px 0' }}>₹15,000 limit</div>
-                    <div className={s.muted} style={{ fontSize: '0.82rem' }}>Spend today via UPI, settle smoothly next month.</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px', marginBottom: '12px' }}>
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.78rem', opacity: 0.9 }}>
+                      Monthly Income (₹)
+                      <input className={s.input} type="number" min="0" step="1000" value={eligIncome} onChange={(e) => setEligIncome(Math.max(0, Number(e.target.value)))} />
+                    </label>
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.78rem', opacity: 0.9 }}>
+                      Employment Type
+                      <select className={s.input} value={eligType} onChange={(e) => setEligType(e.target.value as 'salaried' | 'self_employed')}>
+                        <option value="salaried">Salaried</option>
+                        <option value="self_employed">Self-Employed</option>
+                      </select>
+                    </label>
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.78rem', opacity: 0.9 }}>
+                      Existing EMIs (₹/mo)
+                      <input className={s.input} type="number" min="0" step="500" value={eligExistingEmi} onChange={(e) => setEligExistingEmi(Math.max(0, Number(e.target.value)))} />
+                    </label>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                    <button
+                      type="button"
+                      className={s.quickBtnPrimary}
+                      onClick={() => {
+                        const res = checkLoanEligibility({
+                          monthlyIncomeMinor: eligIncome * 100,
+                          employmentType: eligType,
+                          existingEmiMinor: eligExistingEmi * 100,
+                        });
+                        setEligResult(res);
+                        notify(`Pre-approved limit calculated: ${formatINR(res.maxLimitMinor)}.`);
+                      }}
+                    >
+                      Check Eligibility
+                    </button>
+                    {eligResult && <span style={{ fontSize: '0.82rem', color: '#7ef7d6' }}>{eligResult.reason}</span>}
                   </div>
                 </div>
 
-                {/* Interactive EMI Calculator */}
-                <div className={s.surfaceCard} style={{ marginBottom: '20px' }}>
-                  <h2 className={s.h2} style={{ marginBottom: '12px' }}>Instant EMI Calculator</h2>
+                {/* Loan Product Cards */}
+                <div className={s.grid2} style={{ marginBottom: '20px' }}>
+                  {LOAN_PRODUCTS.map((prod) => (
+                    <div key={prod.key} className={s.surfaceCard} style={{ marginBottom: 0 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                        <span className={s.pillInfo}>{prod.category}</span>
+                        <span className={s.muted} style={{ fontSize: '0.74rem' }}>
+                          {prod.feePct === 0 ? 'Zero fee' : `${prod.feePct}% fee`}
+                        </span>
+                      </div>
+                      <h2 className={s.h2} style={{ marginBottom: '2px' }}>{prod.name}</h2>
+                      <p className={s.muted} style={{ fontSize: '0.86rem', marginBottom: '12px' }}>{prod.tagline}</p>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px', flexWrap: 'wrap' }}>
+                        <div>
+                          <div style={{ fontSize: '1.22rem', fontWeight: 700 }}>Up to {formatINR(prod.maxAmountMinor)}</div>
+                          <div className={s.muted} style={{ fontSize: '0.76rem' }}>
+                            {prod.ratePct === 0 ? '0% short-term demo' : `From ${prod.ratePct}% p.a.`}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className={`${s.btnPrimary} ${s.btnSm}`}
+                          onClick={() => {
+                            const maxR = Math.round(prod.maxAmountMinor / 100);
+                            setSelectedLoanProd(prod);
+                            setLoanStep(1);
+                            setLoanReqAmt(Math.min(maxR, prod.key === 'pay_later' ? 5000 : 50000));
+                            setLoanReqTenure(prod.defaultTenureMonths);
+                            setLoanRepayDay(5);
+                            setLoanDisburse(true);
+                            setLoanConsent(false);
+                          }}
+                        >
+                          Customize &amp; Apply
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Active Loans & EMI Management */}
+                {snapshot.loans.length > 0 && (
+                  <div className={s.surfaceCard} style={{ marginBottom: '20px' }}>
+                    <h2 className={s.h2} style={{ marginBottom: '12px' }}>My Loans &amp; EMI Tracker</h2>
+                    <div className={s.tableWrap}>
+                      <table className={s.table}>
+                        <thead>
+                          <tr>
+                            <th className={s.th}>Loan</th>
+                            <th className={s.th}>Amount</th>
+                            <th className={s.th}>EMIs Paid</th>
+                            <th className={s.th}>Next EMI</th>
+                            <th className={s.th}>Status</th>
+                            <th className={s.th}>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {snapshot.loans.map((l) => {
+                            const sched = l.emiSchedule ?? [];
+                            const paidCount = sched.filter((r) => r.status === 'paid').length;
+                            const nextPending = sched.find((r) => r.status === 'pending');
+                            return (
+                              <tr key={l.id}>
+                                <td className={s.td}>
+                                  <strong>{l.name}</strong>
+                                  <div className={s.muted} style={{ fontSize: '0.72rem' }}>{l.loanNumber || `LRD-LN-${l.id.slice(-6).toUpperCase()}`}</div>
+                                </td>
+                                <td className={s.td}>{formatINR(l.amountMinor)}</td>
+                                <td className={s.td}>{sched.length > 0 ? `${paidCount} / ${sched.length}` : `${l.tenureMonths} mo`}</td>
+                                <td className={s.td}>{nextPending ? formatINR(nextPending.amountMinor) : '—'}</td>
+                                <td className={s.td}>
+                                  <span className={l.status === 'closed' ? s.pillOk : s.pillInfo}>
+                                    {l.status === 'closed' ? 'Closed ✓' : l.status === 'active' ? 'Active' : 'Approved'}
+                                  </span>
+                                </td>
+                                <td className={s.td}>
+                                  <div className={s.group}>
+                                    {sched.length > 0 && (
+                                      <button type="button" className={`${s.btn} ${s.btnSm}`} onClick={() => setScheduleLoan(l)}>
+                                        Schedule
+                                      </button>
+                                    )}
+                                    {nextPending && (
+                                      <button
+                                        type="button"
+                                        className={`${s.btnPrimary} ${s.btnSm}`}
+                                        onClick={async () => {
+                                          try {
+                                            const res = await payNextEmi(l.id);
+                                            notify(res.closed ? `Paid final EMI #${res.paidNo}. Loan closed!` : `Paid EMI #${res.paidNo} (${formatINR(res.amountMinor)}).`);
+                                            await refresh();
+                                          } catch (err) {
+                                            notify((err as Error).message, true);
+                                          }
+                                        }}
+                                      >
+                                        Pay EMI
+                                      </button>
+                                    )}
+                                    {nextPending && (
+                                      <button
+                                        type="button"
+                                        className={`${s.btn} ${s.btnSm}`}
+                                        onClick={async () => {
+                                          try {
+                                            const settled = await forecloseLoan(l.id);
+                                            notify(`Loan foreclosed for ${formatINR(settled)}!`);
+                                            await refresh();
+                                          } catch (err) {
+                                            notify((err as Error).message, true);
+                                          }
+                                        }}
+                                      >
+                                        Foreclose
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* Quick EMI Calculator */}
+                <div className={s.surfaceCard}>
+                  <h2 className={s.h2} style={{ marginBottom: '12px' }}>Quick EMI Calculator</h2>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '14px' }}>
                     <label className={s.label}>
                       Loan Amount (₹)
@@ -605,83 +941,6 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 </div>
-
-                {/* Loan Purpose Cards */}
-                <div className={s.grid2} style={{ marginBottom: '20px' }}>
-                  {LOAN_PRODUCTS.map((prod) => {
-                    const applied = snapshot.loans.some((l) => l.productKey === prod.key);
-                    return (
-                      <div key={prod.key} className={s.surfaceCard} style={{ marginBottom: 0 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                          <span className={s.pillInfo}>{prod.category}</span>
-                          {applied && <span className={s.pillOk}>Applied</span>}
-                        </div>
-                        <h2 className={s.h2} style={{ marginBottom: '2px' }}>{prod.name}</h2>
-                        <p className={s.muted} style={{ fontSize: '0.86rem', marginBottom: '12px' }}>{prod.tagline}</p>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px' }}>
-                          <div>
-                            <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>Up to {formatINR(prod.maxAmountMinor)}</div>
-                            <div className={s.muted} style={{ fontSize: '0.76rem' }}>
-                              {prod.ratePct === 0 ? '0% short-term demo' : `From ${prod.ratePct}% p.a.`}
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            className={applied ? `${s.btn} ${s.btnSm}` : `${s.btnPrimary} ${s.btnSm}`}
-                            disabled={applied}
-                            onClick={async () => {
-                              try {
-                                const defaultAmt = Math.min(prod.maxAmountMinor, Math.max(500000, emiAmt * 100));
-                                await applyLoanDemo({
-                                  productKey: prod.key,
-                                  amountMinor: defaultAmt,
-                                  tenureMonths: prod.defaultTenureMonths,
-                                });
-                                notify(`Demo eligibility checked for ${prod.name}!`);
-                                await refresh();
-                              } catch (err) {
-                                notify((err as Error).message, true);
-                              }
-                            }}
-                          >
-                            {applied ? 'Requested ✓' : 'Check Eligibility'}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Applications List */}
-                {snapshot.loans.length > 0 && (
-                  <div className={s.surfaceCard}>
-                    <h2 className={s.h2} style={{ marginBottom: '10px' }}>Your Loan Requests (Demo)</h2>
-                    <div className={s.tableWrap}>
-                      <table className={s.table}>
-                        <thead>
-                          <tr>
-                            <th className={s.th}>Product</th>
-                            <th className={s.th}>Amount</th>
-                            <th className={s.th}>Monthly EMI</th>
-                            <th className={s.th}>Tenure</th>
-                            <th className={s.th}>Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {snapshot.loans.map((l) => (
-                            <tr key={l.id}>
-                              <td className={s.td}><strong>{l.name}</strong></td>
-                              <td className={s.td}>{formatINR(l.amountMinor)}</td>
-                              <td className={s.td}>{formatINR(l.monthlyEmiMinor)}</td>
-                              <td className={s.td}>{l.tenureMonths} mo</td>
-                              <td className={s.td}><span className={s.pillOk}>Pre-Approved (Demo)</span></td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
               </section>
             );
           })()}
@@ -953,6 +1212,373 @@ export default function DashboardPage() {
                         </td>
                       </tr>
                     ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Insurance 3-Step Purchase Wizard Modal */}
+      {selectedPlan && (() => {
+        const base = selectedPlan.premiumMinor;
+        const gst = Math.round(base * 0.18);
+        const total = base + gst;
+        return (
+          <div className={s.modalOverlay} onClick={() => setSelectedPlan(null)}>
+            <div className={s.modalDialog} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <div>
+                  <span className={s.pillInfo}>Step {insStep} of 3</span>
+                  <h3 style={{ margin: '6px 0 0', fontSize: '1.15rem' }}>{selectedPlan.name}</h3>
+                </div>
+                <button type="button" className={`${s.btn} ${s.btnSm}`} onClick={() => setSelectedPlan(null)}>Close</button>
+              </div>
+
+              {insStep === 1 && (
+                <div>
+                  <p className={s.muted} style={{ fontSize: '0.84rem', marginBottom: '12px' }}>
+                    {selectedPlan.category} · {selectedPlan.tenure} · {selectedPlan.waitingPeriod}
+                  </p>
+                  <div style={{ padding: '12px', borderRadius: '12px', background: '#ecfdf5', border: '1px solid #a7f3d0', marginBottom: '10px' }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#065f46', marginBottom: '6px' }}>What&apos;s Covered</div>
+                    <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.84rem', color: '#064e3b', lineHeight: 1.55 }}>
+                      {selectedPlan.covered.map((item) => <li key={item}>{item}</li>)}
+                    </ul>
+                  </div>
+                  <div style={{ padding: '12px', borderRadius: '12px', background: '#fef2f2', border: '1px solid #fecaca', marginBottom: '14px' }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#991b1b', marginBottom: '6px' }}>Not Covered</div>
+                    <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.84rem', color: '#7f1d1d', lineHeight: 1.55 }}>
+                      {selectedPlan.excluded.map((item) => <li key={item}>{item}</li>)}
+                    </ul>
+                  </div>
+                  <button type="button" className={s.btnPrimary} style={{ width: '100%' }} onClick={() => setInsStep(2)}>
+                    Continue to Nominee Details &rarr;
+                  </button>
+                </div>
+              )}
+
+              {insStep === 2 && (
+                <div className={s.form}>
+                  <label className={s.label}>
+                    Nominee Full Name
+                    <input
+                      className={s.input}
+                      placeholder="e.g. Priya Kumar"
+                      value={nomineeName}
+                      onChange={(e) => setNomineeName(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <label className={s.label}>
+                    Relationship
+                    <select className={s.input} value={nomineeRelation} onChange={(e) => setNomineeRelation(e.target.value)}>
+                      <option value="Spouse">Spouse</option>
+                      <option value="Parent">Parent</option>
+                      <option value="Sibling">Sibling</option>
+                      <option value="Child">Child</option>
+                    </select>
+                  </label>
+                  {selectedPlan.requiresVehicleNo && (
+                    <label className={s.label}>
+                      Vehicle Registration No.
+                      <input
+                        className={s.input}
+                        placeholder="e.g. TN 01 AB 1234"
+                        value={vehicleNo}
+                        onChange={(e) => setVehicleNo(e.target.value)}
+                        required
+                      />
+                    </label>
+                  )}
+                  <div className={s.group} style={{ justifyContent: 'space-between', marginTop: '6px' }}>
+                    <button type="button" className={s.btn} onClick={() => setInsStep(1)}>&larr; Back</button>
+                    <button
+                      type="button"
+                      className={s.btnPrimary}
+                      onClick={() => {
+                        if (!nomineeName.trim()) return notify('Enter a nominee name.', true);
+                        if (selectedPlan.requiresVehicleNo && !vehicleNo.trim()) return notify('Enter vehicle registration number.', true);
+                        setInsStep(3);
+                      }}
+                    >
+                      Review &amp; Pay &rarr;
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {insStep === 3 && (
+                <div>
+                  <div className={s.copyRow}><span>Cover Limit</span><strong>{formatINR(selectedPlan.coverMinor)}</strong></div>
+                  <div className={s.copyRow}><span>Nominee</span><strong>{nomineeName} ({nomineeRelation})</strong></div>
+                  {selectedPlan.requiresVehicleNo && vehicleNo && (
+                    <div className={s.copyRow}><span>Vehicle No.</span><strong>{vehicleNo.toUpperCase()}</strong></div>
+                  )}
+                  <div className={s.copyRow}><span>Base Premium</span><strong>{formatINR(base)}</strong></div>
+                  <div className={s.copyRow}><span>GST (18%)</span><strong>{formatINR(gst)}</strong></div>
+                  <div className={s.copyRow} style={{ background: '#f0f9ff', borderColor: '#bae6fd' }}>
+                    <strong>Total Payable</strong>
+                    <strong style={{ fontSize: '1.1rem', color: '#0369a1' }}>{formatINR(total)}</strong>
+                  </div>
+                  <p className={s.muted} style={{ fontSize: '0.76rem', margin: '10px 0 14px' }}>
+                    Debited from Main Bank ({formatINR(snapshot.mainAccount.balanceMinor)} available). Indicative sandbox demo.
+                  </p>
+                  <div className={s.group} style={{ justifyContent: 'space-between' }}>
+                    <button type="button" className={s.btn} onClick={() => setInsStep(2)}>&larr; Back</button>
+                    <button
+                      type="button"
+                      className={s.btnPrimary}
+                      onClick={async () => {
+                        try {
+                          const pol = await buyInsurance(selectedPlan.key, {
+                            nomineeName,
+                            nomineeRelation,
+                            vehicleNo: selectedPlan.requiresVehicleNo ? vehicleNo : undefined,
+                          });
+                          setSelectedPlan(null);
+                          setCertPolicy(pol);
+                          notify(`Policy ${pol.policyNumber} issued!`);
+                          await refresh();
+                        } catch (err) {
+                          notify((err as Error).message, true);
+                        }
+                      }}
+                    >
+                      Pay {formatINR(total)} &amp; Issue Policy
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Policy Certificate Modal */}
+      {certPolicy && (
+        <div className={s.modalOverlay} onClick={() => setCertPolicy(null)}>
+          <div className={s.modalDialog} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <span className={s.pillOk}>Active Policy</span>
+              <button type="button" className={`${s.btn} ${s.btnSm}`} onClick={() => setCertPolicy(null)}>Close</button>
+            </div>
+            <div style={{ padding: '16px', borderRadius: '16px', background: 'linear-gradient(135deg, #0b1220 0%, #142847 100%)', color: '#fff', marginBottom: '14px' }}>
+              <div style={{ fontSize: '0.72rem', opacity: 0.72, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Lords · Policy Certificate (Demo)</div>
+              <div style={{ fontSize: '1.25rem', fontWeight: 800, marginTop: '4px' }}>{certPolicy.name}</div>
+              <div style={{ fontSize: '0.88rem', color: '#7ef7d6', marginTop: '4px' }}>{certPolicy.policyNumber || `LRD-POL-${certPolicy.id.slice(-6).toUpperCase()}`}</div>
+            </div>
+            <div className={s.copyRow}><span>Policy Holder</span><strong>{snapshot.user.name}</strong></div>
+            <div className={s.copyRow}><span>Sum Insured</span><strong>{formatINR(certPolicy.coverMinor)}</strong></div>
+            <div className={s.copyRow}><span>Nominee</span><strong>{certPolicy.nomineeName || '—'} ({certPolicy.nomineeRelation || '—'})</strong></div>
+            {certPolicy.vehicleNo && <div className={s.copyRow}><span>Vehicle No.</span><strong>{certPolicy.vehicleNo}</strong></div>}
+            <div className={s.copyRow}><span>Valid Period</span><strong>{certPolicy.validFrom ? new Date(certPolicy.validFrom).toLocaleDateString('en-IN') : fmtTime(certPolicy.purchasedAt)} – {certPolicy.validTill ? new Date(certPolicy.validTill).toLocaleDateString('en-IN') : '1 Year'}</strong></div>
+            <div className={s.copyRow}><span>Total Paid (incl. GST)</span><strong>{formatINR(certPolicy.premiumMinor)}</strong></div>
+            <div className={s.group} style={{ marginTop: '14px', justifyContent: 'space-between' }}>
+              <button type="button" className={s.btn} onClick={() => window.print()}>Print / Save PDF</button>
+              <button
+                type="button"
+                className={s.btnPrimary}
+                onClick={() => {
+                  const p = certPolicy;
+                  setCertPolicy(null);
+                  setClaimPolicy(p);
+                  setClaimReason('');
+                  setClaimAmt('');
+                  setClaimNote('');
+                }}
+              >
+                File a Claim
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* File Claim Modal */}
+      {claimPolicy && (
+        <div className={s.modalOverlay} onClick={() => setClaimPolicy(null)}>
+          <div className={s.modalDialog} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '1.12rem' }}>File Claim · {claimPolicy.name}</h3>
+              <button type="button" className={`${s.btn} ${s.btnSm}`} onClick={() => setClaimPolicy(null)}>Close</button>
+            </div>
+            <form
+              className={s.form}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const minor = toPaise(claimAmt);
+                if (!minor) return notify('Enter a valid claim amount.', true);
+                try {
+                  await submitInsuranceClaim({
+                    policyId: claimPolicy.id,
+                    reason: claimReason,
+                    amountMinor: minor,
+                    note: claimNote,
+                  });
+                  setClaimPolicy(null);
+                  notify('Claim submitted! Track it under Claim Tracker.');
+                  await refresh();
+                } catch (err) {
+                  notify((err as Error).message, true);
+                }
+              }}
+            >
+              <label className={s.label}>
+                Claim Reason
+                <input className={s.input} placeholder="e.g. Unauthorized online charge" value={claimReason} onChange={(e) => setClaimReason(e.target.value)} required />
+              </label>
+              <label className={s.label}>
+                Claim Amount (₹) — max {formatINR(claimPolicy.coverMinor)}
+                <input className={s.input} type="number" min="1" step="1" placeholder="Enter amount" value={claimAmt} onChange={(e) => setClaimAmt(e.target.value)} required />
+              </label>
+              <label className={s.label}>
+                Short Description (optional)
+                <input className={s.input} placeholder="Incident date or reference" value={claimNote} onChange={(e) => setClaimNote(e.target.value)} />
+              </label>
+              <button type="submit" className={s.btnPrimary}>Submit Claim (Demo)</button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Loan 2-Step Customization + KFS Wizard Modal */}
+      {selectedLoanProd && (() => {
+        const amtMinor = Math.max(100000, Math.min(selectedLoanProd.maxAmountMinor, Math.round(loanReqAmt * 100)));
+        const feeMinor = Math.round(amtMinor * (selectedLoanProd.feePct / 100));
+        const netDisbursedMinor = Math.max(0, amtMinor - feeMinor);
+        const emiMinor = calculateMonthlyEmi(amtMinor, selectedLoanProd.ratePct, loanReqTenure);
+        const totalPayableMinor = emiMinor * loanReqTenure;
+        const totalInterestMinor = Math.max(0, totalPayableMinor - amtMinor);
+        const aprPct = Number((selectedLoanProd.ratePct + selectedLoanProd.feePct / Math.max(1, loanReqTenure / 12)).toFixed(2));
+        return (
+          <div className={s.modalOverlay} onClick={() => setSelectedLoanProd(null)}>
+            <div className={s.modalDialog} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <div>
+                  <span className={s.pillInfo}>Step {loanStep} of 2</span>
+                  <h3 style={{ margin: '6px 0 0', fontSize: '1.15rem' }}>{selectedLoanProd.name}</h3>
+                </div>
+                <button type="button" className={`${s.btn} ${s.btnSm}`} onClick={() => setSelectedLoanProd(null)}>Close</button>
+              </div>
+
+              {loanStep === 1 && (
+                <div className={s.form}>
+                  <label className={s.label}>
+                    Amount (₹) — max {formatINR(selectedLoanProd.maxAmountMinor)}
+                    <input className={s.input} type="number" min="1000" max={Math.round(selectedLoanProd.maxAmountMinor / 100)} step="1000" value={loanReqAmt} onChange={(e) => setLoanReqAmt(Math.max(1000, Number(e.target.value)))} />
+                  </label>
+                  <label className={s.label}>
+                    Tenure (Months)
+                    <input className={s.input} type="number" min="1" max="48" value={loanReqTenure} onChange={(e) => setLoanReqTenure(Math.max(1, Math.min(48, Number(e.target.value))))} />
+                  </label>
+                  <div className={s.copyRow}><span>Monthly EMI</span><strong>{formatINR(emiMinor)}</strong></div>
+                  <div className={s.copyRow}><span>Processing Fee ({selectedLoanProd.feePct}%)</span><strong>{formatINR(feeMinor)}</strong></div>
+                  <div className={s.copyRow}><span>Net Disbursed</span><strong style={{ color: '#00875f' }}>{formatINR(netDisbursedMinor)}</strong></div>
+                  <div className={s.copyRow}><span>Total Interest</span><strong>{formatINR(totalInterestMinor)}</strong></div>
+                  <button type="button" className={s.btnPrimary} style={{ width: '100%', marginTop: '6px' }} onClick={() => setLoanStep(2)}>
+                    Review Key Fact Statement (KFS) &rarr;
+                  </button>
+                </div>
+              )}
+
+              {loanStep === 2 && (
+                <div>
+                  <div style={{ padding: '12px', borderRadius: '12px', background: '#f8fafc', border: '1px solid #e2e8f0', marginBottom: '12px' }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.82rem', marginBottom: '6px' }}>Key Fact Statement (Indicative)</div>
+                    <div className={s.copyRow}><span>Principal</span><strong>{formatINR(amtMinor)}</strong></div>
+                    <div className={s.copyRow}><span>Interest Rate / APR</span><strong>{selectedLoanProd.ratePct}% / {aprPct}%</strong></div>
+                    <div className={s.copyRow}><span>Total Payable</span><strong>{formatINR(totalPayableMinor)}</strong></div>
+                  </div>
+                  <label className={s.label} style={{ marginBottom: '10px' }}>
+                    Auto-Debit Repayment Day
+                    <select className={s.input} value={loanRepayDay} onChange={(e) => setLoanRepayDay(Number(e.target.value))}>
+                      <option value={5}>5th of every month</option>
+                      <option value={10}>10th of every month</option>
+                      <option value={15}>15th of every month</option>
+                    </select>
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.84rem', marginBottom: '8px', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={loanDisburse} onChange={(e) => setLoanDisburse(e.target.checked)} />
+                    Disburse net amount ({formatINR(netDisbursedMinor)}) to Main Bank (Sandbox)
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.84rem', marginBottom: '14px', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={loanConsent} onChange={(e) => setLoanConsent(e.target.checked)} />
+                    I accept the KFS, APR, and demo auto-debit mandate.
+                  </label>
+                  <div className={s.group} style={{ justifyContent: 'space-between' }}>
+                    <button type="button" className={s.btn} onClick={() => setLoanStep(1)}>&larr; Back</button>
+                    <button
+                      type="button"
+                      className={s.btnPrimary}
+                      disabled={!loanConsent}
+                      onClick={async () => {
+                        try {
+                          const loan = await applyLoanDemo({
+                            productKey: selectedLoanProd.key,
+                            amountMinor: amtMinor,
+                            tenureMonths: loanReqTenure,
+                            repaymentDay: loanRepayDay,
+                            mandateAccepted: true,
+                            disburseToMain: loanDisburse,
+                          });
+                          setSelectedLoanProd(null);
+                          setScheduleLoan(loan);
+                          notify(loanDisburse ? `${loan.loanNumber} disbursed ${formatINR(netDisbursedMinor)}!` : `${loan.loanNumber} approved (demo).`);
+                          await refresh();
+                        } catch (err) {
+                          notify((err as Error).message, true);
+                        }
+                      }}
+                    >
+                      Confirm &amp; Activate
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* EMI Schedule Modal */}
+      {scheduleLoan && (
+        <div className={s.modalOverlay} onClick={() => setScheduleLoan(null)}>
+          <div className={s.modalDialog} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '640px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <div>
+                <span className={s.pillInfo}>{scheduleLoan.loanNumber || 'EMI Schedule'}</span>
+                <h3 style={{ margin: '6px 0 0', fontSize: '1.15rem' }}>{scheduleLoan.name}</h3>
+              </div>
+              <button type="button" className={`${s.btn} ${s.btnSm}`} onClick={() => setScheduleLoan(null)}>Close</button>
+            </div>
+            <div className={s.tableWrap} style={{ maxHeight: '360px', overflowY: 'auto' }}>
+              <table className={s.table}>
+                <thead>
+                  <tr>
+                    <th className={s.th}>#</th>
+                    <th className={s.th}>Due Date</th>
+                    <th className={s.th}>Principal</th>
+                    <th className={s.th}>Interest</th>
+                    <th className={s.th}>EMI</th>
+                    <th className={s.th}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(snapshot.loans.find((l) => l.id === scheduleLoan.id)?.emiSchedule ?? scheduleLoan.emiSchedule ?? []).map((row) => (
+                    <tr key={row.installmentNo}>
+                      <td className={s.td}>{row.installmentNo}</td>
+                      <td className={s.td}>{new Date(row.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+                      <td className={s.td}>{formatINR(row.principalMinor)}</td>
+                      <td className={s.td}>{formatINR(row.interestMinor)}</td>
+                      <td className={s.td}><strong>{formatINR(row.amountMinor)}</strong></td>
+                      <td className={s.td}>
+                        <span className={row.status === 'paid' ? s.pillOk : s.pillInfo}>
+                          {row.status === 'paid' ? 'Paid ✓' : 'Pending'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
